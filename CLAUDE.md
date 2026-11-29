@@ -13,7 +13,7 @@ Run these from the repo root:
 ```sh
 cp .env.example .env        # first time; one shared .env for compose + backend + vite
 npm install
-npm run db:up               # Postgres 17 in Docker, waits until healthy (db:down to stop)
+npm run db:up               # Postgres 17 + Redis 8 in Docker, waits until healthy (db:down to stop)
 npm run dev                 # backend :3000 (nest --watch) + frontend :5173 (vite), via concurrently
 npm run lint                # ESLint over the whole repo (type-aware); lint:fix to autofix
 npm run format:check        # Prettier; `npm run format` to write
@@ -45,6 +45,8 @@ npm run migration:run -w backend      # also: migration:revert, migration:show
 - **NestJS 12 packages are ESM-only, while the backend compiles to CommonJS** (`module: nodenext`, no `"type": "module"`). As a result:
   - Jest must run under `node --experimental-vm-modules` through `backend/scripts/jest.mjs`. Always use the npm scripts. Bare `jest` / `npx jest` fails with "Must use import to load ES Module". The launcher resolves `jest` by module name because workspaces hoist it to the root `node_modules`.
   - Keep relative imports extensionless in backend code (CJS-style). The frontend is a native ESM package (`"type": "module"`).
+  - ESM/CJS dual packages such as `keyv` load a _different copy_ depending on how they're imported. `@nestjs/cache-manager` imports `keyv` as ESM, so `app.module.ts` loads it with `await import('keyv')`. A static import would load the CJS build, and TypeScript would reject it as "`Keyv<any>` is not assignable to `Keyv<any>`".
+- **Cache TTLs are milliseconds** (cache-manager v7), both `CACHE_TTL_MS` and the `ttl` argument of `cache.set(key, value, ttl)`.
 - **Terminus 12 API:** `HealthCheckError` no longer exists. A health indicator reports failure by _resolving_ `{ <key>: { status: 'down' } }`, not by throwing. Tests mock it that way (see `backend/test/health.e2e-spec.ts`).
 
 ## Architecture
@@ -53,7 +55,7 @@ npm run migration:run -w backend      # also: migration:revert, migration:show
 
 There is one `.env` at the repo root. Each consumer reads it differently:
 
-- `docker-compose.yml` reads `POSTGRES_*`.
+- `docker-compose.yml` reads `POSTGRES_*` and `REDIS_PORT`.
 - The backend's `ConfigModule` (`backend/src/app.module.ts`) loads `.env` from both `cwd` and `cwd/..`, so it works whether started from `backend/` (npm workspace) or from the root.
 - `data-source.ts` loads the same paths with `dotenv`, for the TypeORM CLI, which runs outside Nest.
 - Vite (`frontend/vite.config.ts`) sets `envDir` to the repo root. Only `VITE_*` variables reach the browser.
@@ -67,6 +69,19 @@ There is one `.env` at the repo root. Each consumer reads it differently:
 
 Change connection settings in that function, not in either consumer. New entities register through `TypeOrmModule.forFeature([...])` in their feature module. The CLI finds them by the `*.entity.ts` filename convention, so keep that suffix.
 
+### Cache and Redis
+
+`backend/src/config/redis.config.ts` exports `buildRedisOptions(envReader)`, the only place that reads `REDIS_URL`, `CACHE_TTL_MS` and `CACHE_NAMESPACE`. Change Redis settings there.
+
+There is one Redis connection, with two ways in:
+
+- **`CACHE_MANAGER`** (`@nestjs/cache-manager`, registered globally in `app.module.ts`) is for get/set/del with a TTL, and `@UseInterceptors(CacheInterceptor)` caches GET responses. Prefer it for plain caching. Keys are stored as `<CACHE_NAMESPACE>::<key>`.
+- **`REDIS_CLIENT`** (`backend/src/redis/redis.module.ts`, a `@Global()` module) is the raw `@redis/client` client, for anything beyond a cache: counters, hashes, sorted sets, pub/sub, locks. Inject it with `@Inject(REDIS_CLIENT)` and type it as `RedisClient | null` (both from `redis/redis.client.ts`). The cache store is built on this same client.
+
+**In-memory fallback:** when `REDIS_URL` is unset or blank, `REDIS_CLIENT` is `null`, `CACHE_MANAGER` uses an in-process memory store, and `GET /health` skips the Redis check. Code that injects `REDIS_CLIENT` must handle `null`, either with a fallback or by failing clearly. Never assume it's set.
+
+**Connection lifecycle:** if Redis is down at startup, `RedisModule` waits and retries, so the app does not listen until Redis is reachable (the same as Postgres). After a dropped connection the client reconnects by itself, and `RedisModule` logs one error per outage plus `Reconnected`. `RedisHealthIndicator` reports `down` without sending a command while the client isn't ready, because commands sent while disconnected wait in the client's offline queue instead of failing.
+
 ### Backend request pipeline
 
 `main.ts` installs a global `ValidationPipe({ whitelist, forbidNonWhitelisted, transform })`. Request DTOs should be classes decorated with class-validator. Unknown properties are rejected with 400, not silently stripped. If the database is unreachable at startup, `TypeOrmModule` retries the connection and the app does not listen until it connects.
@@ -74,7 +89,7 @@ Change connection settings in that function, not in either consumer. New entitie
 ### Testing strategy
 
 - **Unit specs** live next to their source (`src/**/*.spec.ts`; Jest `rootDir` is `src`, configured in `backend/package.json`) and replace collaborators with `Test.createTestingModule` plus `useValue` mocks.
-- **E2E specs** (`backend/test/`) boot real Nest modules over HTTP with supertest. They import the _feature_ module (for example `HealthModule`), not `AppModule`, and override DB-touching providers, so they don't need Postgres.
+- **E2E specs** (`backend/test/`) boot real Nest modules over HTTP with supertest. They import the _feature_ module (for example `HealthModule`), not `AppModule`, and override DB- and Redis-touching providers (for example `RedisHealthIndicator`), so they need neither Postgres nor Redis.
 
 ### Frontend ↔ backend
 
