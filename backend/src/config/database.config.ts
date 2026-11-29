@@ -1,6 +1,6 @@
 import type { DataSourceOptions } from 'typeorm';
 
-type EnvReader = (key: string) => string | undefined;
+export type EnvReader = (key: string) => string | undefined;
 
 /**
  * Shared Postgres connection options used by both the Nest app and the TypeORM CLI.
