@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Personal nutrition tracking app. It is an npm-workspaces monorepo with two packages: `backend/` (NestJS API) and `frontend/` (React SPA). Right now it is scaffolding only. The one real endpoint is `GET /health`.
+Personal nutrition tracking app. It is an npm-workspaces monorepo with two packages: `backend/` (NestJS API) and `frontend/` (React SPA). Food data is the USDA Foundation Foods dataset (see the import command below). Endpoints so far:
+
+- `GET /health`
+- `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos; see `backend/src/foods/food-search.ts`). Each match includes `energyKcal`.
+- `GET /foods/:fdcId`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolveEnergyKcal` in `backend/src/foods/energy.ts` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists).
 
 ## Commands
 
@@ -36,6 +40,12 @@ Migrations use the TypeORM CLI through `backend/src/data-source.ts`. `synchroniz
 ```sh
 npm run migration:generate -w backend -- src/migrations/<Name>
 npm run migration:run -w backend      # also: migration:revert, migration:show
+```
+
+Food data comes from the USDA FoodData Central **Foundation Foods** JSON download (`FoodData_Central_foundation_food_json_*.json`). Load it after migrating. It is safe to re-run with a newer release: foods are upserted by `fdc_id`, and their nutrients and portions are replaced.
+
+```sh
+npm run import:foundation -w backend -- path/to/FoodData_Central_foundation_food_json_2026-10-29.json
 ```
 
 ## Environment gotchas

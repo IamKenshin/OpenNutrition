@@ -6,6 +6,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { buildDatabaseOptions } from './config/database.config';
 import { buildRedisOptions } from './config/redis.config';
+import { FoodsModule } from './foods/foods.module';
 import { HealthModule } from './health/health.module';
 import { REDIS_CLIENT, type RedisClient } from './redis/redis.client';
 import { RedisModule } from './redis/redis.module';
@@ -47,6 +48,7 @@ import { RedisModule } from './redis/redis.module';
       },
     }),
     HealthModule,
+    FoodsModule,
   ],
 })
 export class AppModule {}
