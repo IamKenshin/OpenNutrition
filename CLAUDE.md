@@ -38,6 +38,12 @@ npm run migration:generate -w backend -- src/migrations/<Name>
 npm run migration:run -w backend      # also: migration:revert, migration:show
 ```
 
+Food data comes from the USDA FoodData Central **Foundation Foods** JSON download (`FoodData_Central_foundation_food_json_*.json`). Load it after migrating. It is safe to re-run with a newer release: foods are upserted by `fdc_id`, and their nutrients and portions are replaced.
+
+```sh
+npm run import:foundation -w backend -- path/to/FoodData_Central_foundation_food_json_2026-10-29.json
+```
+
 ## Environment gotchas
 
 - **Node ≥ 20.19 is required** (developed on Node 26, pinned in `.node-version`). This machine also has an old system Node 14 at `C:\Program Files\nodejs`. fnm only provides Node 26 in shells where `fnm env` has run. If you see `SyntaxError: Unexpected string` or npm 6-style `npm ERR! code ELIFECYCLE`, the wrong Node is active. `.npmrc` sets `engine-strict=true`, so `npm install` fails fast on an unsupported Node.
