@@ -33,21 +33,24 @@ Check each item that is relevant to the diff.
 5. Schema changes ship with a migration. If an entity changed and `backend/src/migrations/` did not, flag it as high severity (hand off to `migration-guard` for the detailed check).
 6. Health indicators report failure by resolving `{ <key>: { status: 'down' } }`, not by throwing. `HealthCheckError` no longer exists in Terminus 12.
 7. No new global route prefix or CORS setup unless the task asked for it. The frontend relies on Vite's `/api` proxy, which strips `/api`.
+8. Redis and cache settings are read only in `buildRedisOptions` in `backend/src/config/redis.config.ts`. Flag any other read of `REDIS_URL` or `CACHE_*`, or a second `createClient` call; the app shares one connection through `REDIS_CLIENT`.
+9. Code that injects `REDIS_CLIENT` types it as `RedisClient | null` and handles `null` (Redis is disabled when `REDIS_URL` is unset). Plain get/set caching should use `CACHE_MANAGER`, not the raw client.
+10. Cache TTLs are milliseconds (cache-manager v7). Flag a TTL that looks like seconds, such as `cache.set(key, value, 60)`.
 
 **Frontend**
 
-8. Only `VITE_*` variables are read in browser code. Flag any other `process.env` or `import.meta.env` use that expects a server secret.
-9. API calls go through `/api/*`, not a hard-coded `http://localhost:3000`.
-10. React hooks follow the rules of hooks. The lint config enforces this, so a lint failure here is a real finding.
+11. Only `VITE_*` variables are read in browser code. Flag any other `process.env` or `import.meta.env` use that expects a server secret.
+12. API calls go through `/api/*`, not a hard-coded `http://localhost:3000`.
+13. React hooks follow the rules of hooks. The lint config enforces this, so a lint failure here is a real finding.
 
 **Whole repo**
 
-11. TypeScript stays on `~6.0`. Flag any change that bumps `typescript` to 7 or loosens the pin. typescript-eslint and ts-jest do not support it yet.
-12. No new strictness regressions: `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, and `noImplicitReturns` from `tsconfig.base.json` still apply. Flag `any`, non-null assertions (`!`), and `@ts-ignore` that are not justified.
-13. Tests: new backend logic has a unit spec next to the source (`*.spec.ts`). New endpoints have an e2e spec in `backend/test/` that imports the feature module, not `AppModule`, and overrides DB-touching providers.
-14. Tests are run through the npm scripts only. Flag any instruction or script that calls bare `jest` or `npx jest`; it fails because the backend needs `--experimental-vm-modules`.
-15. Formatting is Prettier's job (single quotes, trailing commas, width 100, LF). Do not nitpick style by hand. Run `npm run format:check` and report its result.
-16. No secrets, real credentials, or `.env` contents in the diff. `.env.example` may contain only safe defaults.
+14. TypeScript stays on `~6.0`. Flag any change that bumps `typescript` to 7 or loosens the pin. typescript-eslint and ts-jest do not support it yet.
+15. No new strictness regressions: `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, and `noImplicitReturns` from `tsconfig.base.json` still apply. Flag `any`, non-null assertions (`!`), and `@ts-ignore` that are not justified.
+16. Tests: new backend logic has a unit spec next to the source (`*.spec.ts`). New endpoints have an e2e spec in `backend/test/` that imports the feature module, not `AppModule`, and overrides DB-touching providers.
+17. Tests are run through the npm scripts only. Flag any instruction or script that calls bare `jest` or `npx jest`; it fails because the backend needs `--experimental-vm-modules`.
+18. Formatting is Prettier's job (single quotes, trailing commas, width 100, LF). Do not nitpick style by hand. Run `npm run format:check` and report its result.
+19. No secrets, real credentials, or `.env` contents in the diff. `.env.example` may contain only safe defaults.
 
 ## Process
 
