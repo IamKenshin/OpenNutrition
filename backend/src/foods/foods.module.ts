@@ -6,6 +6,8 @@ import { FoodNutrient } from './entities/food-nutrient.entity';
 import { FoodPortion } from './entities/food-portion.entity';
 import { MeasureUnit } from './entities/measure-unit.entity';
 import { Nutrient } from './entities/nutrient.entity';
+import { FoodsController } from './foods.controller';
+import { FoodsService } from './foods.service';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { Nutrient } from './entities/nutrient.entity';
       Nutrient,
     ]),
   ],
-  exports: [TypeOrmModule],
+  controllers: [FoodsController],
+  providers: [FoodsService],
+  exports: [TypeOrmModule, FoodsService],
 })
 export class FoodsModule {}

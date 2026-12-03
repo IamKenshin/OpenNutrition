@@ -4,7 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Personal nutrition tracking app. It is an npm-workspaces monorepo with two packages: `backend/` (NestJS API) and `frontend/` (React SPA). Right now it is scaffolding only. The one real endpoint is `GET /health`.
+Personal nutrition tracking app. It is an npm-workspaces monorepo with two packages: `backend/` (NestJS API) and `frontend/` (React SPA). Food data is the USDA Foundation Foods dataset (see the import command below). Endpoints so far:
+
+- `GET /health`
+- `GET /foods/:fdcId`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolveEnergyKcal` in `backend/src/foods/energy.ts` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists).
 
 ## Commands
 
