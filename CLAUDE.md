@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Personal nutrition tracking app. It is an npm-workspaces monorepo with two packages: `backend/` (NestJS API) and `frontend/` (React SPA). Food data is the USDA Foundation Foods dataset (see the import command below). Endpoints so far:
 
 - `GET /health`
+- `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos; see `backend/src/foods/food-search.ts`). Each match includes `energyKcal`.
 - `GET /foods/:fdcId`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolveEnergyKcal` in `backend/src/foods/energy.ts` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists).
 
 ## Commands

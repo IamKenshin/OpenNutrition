@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -14,9 +14,13 @@ import { coconutOil } from './fixtures/coconut-oil';
 
 // Real FoodsModule routing and pipes over HTTP, with every repository stubbed so no
 // Postgres is needed.
-describe('GET /foods/:fdcId (e2e)', () => {
+describe('foods API (e2e)', () => {
   let app: INestApplication<App>;
-  const foodRepo = { findOne: jest.fn() };
+  const tx = { query: jest.fn(), find: jest.fn() };
+  const foodRepo = {
+    findOne: jest.fn(),
+    manager: { transaction: jest.fn((work: (t: typeof tx) => unknown) => work(tx)) },
+  };
 
   beforeAll(async () => {
     let builder = Test.createTestingModule({ imports: [FoodsModule] })
@@ -26,6 +30,10 @@ describe('GET /foods/:fdcId (e2e)', () => {
       builder = builder.overrideProvider(getRepositoryToken(entity)).useValue({});
     }
     app = (await builder.compile()).createNestApplication({ logger: false });
+    // Same pipe as main.ts.
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    );
     await app.init();
   });
 
@@ -33,7 +41,69 @@ describe('GET /foods/:fdcId (e2e)', () => {
     await app.close();
   });
 
-  beforeEach(() => foodRepo.findOne.mockReset());
+  beforeEach(() => {
+    foodRepo.findOne.mockReset();
+    foodRepo.manager.transaction.mockClear();
+    tx.query.mockReset();
+    tx.find.mockReset();
+  });
+
+  describe('GET /foods', () => {
+    it('returns matches with paging defaults', async () => {
+      tx.query.mockImplementation((sql: string) =>
+        Promise.resolve(
+          sql.includes('count(*)')
+            ? [{ total: 1 }]
+            : sql.includes('LIMIT')
+              ? [{ fdcId: 330458, description: 'Oil, coconut', category: 'Fats and Oils' }]
+              : [],
+        ),
+      );
+      tx.find.mockResolvedValue([{ foodId: 330458, nutrientId: 1008, amount: 833 }]);
+
+      const res = await request(app.getHttpServer())
+        .get('/foods')
+        .query({ q: '  coconut oil ' })
+        .expect(200);
+
+      expect(res.body).toEqual({
+        items: [
+          {
+            fdcId: 330458,
+            description: 'Oil, coconut',
+            category: 'Fats and Oils',
+            energyKcal: 833,
+          },
+        ],
+        total: 1,
+        limit: 20,
+        offset: 0,
+      });
+      expect(tx.query).toHaveBeenCalledWith(expect.stringContaining('LIMIT'), [
+        ['coconut', 'oil'],
+        'coconut%',
+        'coconut oil',
+        20,
+        0,
+        'coconut',
+      ]);
+    });
+
+    it.each([
+      [{}, /q must be a string/],
+      [{ q: 'a' }, /q must be longer than or equal to 2/],
+      [{ q: 'x'.repeat(101) }, /shorter than or equal to 100/],
+      [{ q: 'rice', limit: '0' }, /limit must not be less than 1/],
+      [{ q: 'rice', limit: '51' }, /limit must not be greater than 50/],
+      [{ q: 'rice', limit: '2.5' }, /limit must be an integer/],
+      [{ q: 'rice', offset: '-1' }, /offset must not be less than 0/],
+      [{ q: 'rice', sort: 'name' }, /property sort should not exist/],
+    ])('rejects %j with 400', async (query, message) => {
+      const res = await request(app.getHttpServer()).get('/foods').query(query).expect(400);
+      expect((res.body as { message: string[] }).message.join('; ')).toMatch(message);
+      expect(foodRepo.manager.transaction).not.toHaveBeenCalled();
+    });
+  });
 
   it('returns the food detail', async () => {
     foodRepo.findOne.mockResolvedValue(coconutOil());
