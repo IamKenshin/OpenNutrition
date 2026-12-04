@@ -6,11 +6,13 @@ import './App.css';
 type Result =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'found'; food: FoodDetail; total: number }
+  | { status: 'found'; foods: FoodDetail[]; total: number; failed: number }
   | { status: 'empty'; query: string }
   | { status: 'error'; message: string };
 
 const MIN_QUERY_LENGTH = 2;
+/** How many of the best matches to show as cards. */
+const MAX_CARDS = 4;
 
 export function App() {
   const [query, setQuery] = useState('');
@@ -29,14 +31,22 @@ export function App() {
     setResult({ status: 'loading' });
 
     try {
-      const { items, total } = await searchFoods(q, 1, controller.signal);
-      const top = items[0];
-      if (!top) {
+      const { items, total } = await searchFoods(q, MAX_CARDS, controller.signal);
+      if (items.length === 0) {
         setResult({ status: 'empty', query: q });
         return;
       }
-      const food = await getFood(top.fdcId, controller.signal);
-      setResult({ status: 'found', food, total });
+      // The cards need macros, which only the detail endpoint has; fetch them in parallel.
+      // One failed detail request drops only its own card, not the others.
+      const details = await Promise.allSettled(
+        items.map((item) => getFood(item.fdcId, controller.signal)),
+      );
+      if (controller.signal.aborted) return;
+      const foods = details.flatMap((d) => (d.status === 'fulfilled' ? [d.value] : []));
+      const failed = details.length - foods.length;
+      if (foods.length === 0) throw new Error('No food details loaded', { cause: details });
+      if (failed > 0) console.error('Some food details failed to load', details);
+      setResult({ status: 'found', foods, total, failed });
     } catch (error) {
       if (controller.signal.aborted) return;
       console.error(error);
@@ -90,8 +100,22 @@ export function App() {
           )}
           {result.status === 'found' && (
             <>
-              <FoodCard food={result.food} />
-              {result.total > 1 && <p className="status">Top match of {result.total} foods</p>}
+              <div className="cards">
+                {result.foods.map((food) => (
+                  <FoodCard key={food.fdcId} food={food} />
+                ))}
+              </div>
+              {result.failed > 0 && (
+                <p className="status status-error" role="alert">
+                  {result.failed === 1 ? '1 match' : `${result.failed} matches`} couldn’t be loaded.
+                  Try searching again.
+                </p>
+              )}
+              {result.total > result.foods.length && (
+                <p className="status">
+                  Top {result.foods.length} of {result.total} matching foods
+                </p>
+              )}
             </>
           )}
         </section>

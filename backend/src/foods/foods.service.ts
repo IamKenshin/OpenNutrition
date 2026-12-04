@@ -8,9 +8,9 @@ import { Food } from './entities/food.entity';
 import { FoodNutrient } from './entities/food-nutrient.entity';
 import { toFoodDetailDto } from './food-detail.mapper';
 import {
-  likePrefix,
   SEARCH_COUNT_SQL,
   SEARCH_PAGE_SQL,
+  searchPageParams,
   searchWords,
   SET_THRESHOLD_SQL,
   WORD_SIMILARITY_THRESHOLD,
@@ -52,14 +52,10 @@ export class FoodsService {
 
     return this.foods.manager.transaction(async (tx) => {
       await tx.query(SET_THRESHOLD_SQL, [String(WORD_SIMILARITY_THRESHOLD)]);
-      const rows = await tx.query<SearchRow[]>(SEARCH_PAGE_SQL, [
-        words,
-        likePrefix(firstWord),
-        q,
-        limit,
-        offset,
-        firstWord,
-      ]);
+      const rows = await tx.query<SearchRow[]>(
+        SEARCH_PAGE_SQL,
+        searchPageParams(words, q, limit, offset),
+      );
       const [{ total }] = await tx.query<[{ total: number }]>(SEARCH_COUNT_SQL, [words, firstWord]);
 
       const energyRows =

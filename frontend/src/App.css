@@ -163,11 +163,30 @@ body {
   color: #b42318;
 }
 
-/* Food card */
-.food-card {
+/* Food cards: up to four in a row on desktop, one column on phones */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 280px));
+  justify-content: center;
+  gap: 20px;
   width: 100%;
-  max-width: 380px;
-  padding: 32px 28px 28px;
+  max-width: 1200px;
+}
+
+@media (max-width: 560px) {
+  .cards {
+    grid-template-columns: minmax(0, 380px);
+  }
+}
+
+.food-card {
+  /* Each card spans three rows of .cards and shares them (subgrid), so the calories and
+     macros line up across a row of cards even when one name wraps onto more lines. */
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  padding: 28px 22px 22px;
   text-align: center;
   background: var(--surface);
   border-radius: var(--radius-lg);
@@ -178,7 +197,7 @@ body {
 
 .food-name {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -198,7 +217,7 @@ body {
 }
 
 .calories-value {
-  font-size: 3.5rem;
+  font-size: 3rem;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -227,8 +246,9 @@ body {
 .macros {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-top: 28px;
+  gap: 8px;
+  align-self: end;
+  padding-top: 24px;
 }
 
 .macro {
