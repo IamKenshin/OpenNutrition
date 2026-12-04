@@ -1,0 +1,72 @@
+@use '../../styles/tokens' as *;
+
+.card {
+  // Spans three rows of the parent grid (FoodCardGrid) and shares them (subgrid), so the
+  // calories and macros line up across cards even when one name wraps onto more lines.
+  // This relies on the card having exactly three children; see FoodCard.tsx.
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  padding: 28px 22px 22px;
+  text-align: center;
+  background: $surface;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.category {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: $muted;
+}
+
+.calories {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 28px;
+}
+
+.caloriesValue {
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: $green-700;
+}
+
+.caloriesUnit {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: $green-800;
+}
+
+.caloriesMissing {
+  margin-bottom: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: $muted;
+}
+
+.per100g {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: $muted;
+}
+
+.macros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  align-self: end;
+  padding-top: 24px;
+}

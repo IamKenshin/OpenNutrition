@@ -10,7 +10,7 @@ Personal nutrition tracking app. It is an npm-workspaces monorepo with two packa
 - `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos). Ranking puts the whole, raw food first: foods whose name (the first comma part of the USDA description, or the second after a group word like "Nuts") matches the query after English stemming, then fewer processing words (juice, canned, flour…), then "raw"/"fresh"/"whole". The rules and word lists are in `backend/src/foods/food-search.ts`. Each match includes `energyKcal`.
 - `GET /foods/:fdcId`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolveEnergyKcal` in `backend/src/foods/energy.ts` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists), and `macros` (protein, carbs, fat in g) resolved by `resolveMacros` in `backend/src/foods/macros.ts`.
 
-The frontend (`frontend/src/App.tsx`) is a single search page: it shows the top 4 search matches as cards with calories and macros per 100 g (one search request, then the detail endpoint for each match in parallel).
+The frontend is a single search page (`frontend/src/App.tsx`, built from components; see "Frontend components and styles"): it shows the top 4 search matches as cards with calories and macros per 100 g (one search request, then the detail endpoint for each match in parallel).
 
 ## Commands
 
@@ -102,6 +102,20 @@ There is one Redis connection, with two ways in:
 
 - **Unit specs** live next to their source (`src/**/*.spec.ts`; Jest `rootDir` is `src`, configured in `backend/package.json`) and replace collaborators with `Test.createTestingModule` plus `useValue` mocks.
 - **E2E specs** (`backend/test/`) boot real Nest modules over HTTP with supertest. They import the _feature_ module (for example `HealthModule`), not `AppModule`, and override DB- and Redis-touching providers (for example `RedisHealthIndicator`), so they need neither Postgres nor Redis.
+
+### Frontend components and styles
+
+The frontend is component based, styled with Sass (`sass` package; Vite compiles `.scss` natively):
+
+- `src/components/<Name>/<Name>.tsx` with its own `<Name>.module.scss` (CSS Modules: class names are scoped to the component, written in camelCase and used as `styles.caloriesValue`). Helpers and sub-components used by only one component live in its folder (e.g. `FoodCard/MacroTile.tsx`, `FoodCard/format.ts`).
+- `src/hooks/` holds stateful logic that isn't markup, e.g. `useFoodSearch` (the search state union and request cancelling).
+- `src/styles/_tokens.scss` holds the design tokens (colors with their contrast notes, radii, fonts, breakpoints) and `_mixins.scss` holds shared mixins (`below($bp)`, `visually-hidden`). Components pull them in with `@use '../../styles/tokens' as *;`. Don't hard-code colors in components.
+- `src/styles/global.scss` (imported once in `main.tsx`) is only for page-wide base styles: root font and colors, box-sizing, body.
+- `App.tsx` composes components and holds page-level constants. Keep markup and styles out of it.
+
+TypeScript types CSS Module classes as plain strings, so a misspelled `styles.x` compiles and silently applies no class. Check the class exists in the module when adding one.
+
+`FoodCard` relies on `FoodCardGrid`: each card spans three rows of the grid (`grid-template-rows: subgrid`) so calories and macros line up across cards. A card must keep exactly three children.
 
 ### Frontend ↔ backend
 

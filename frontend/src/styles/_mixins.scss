@@ -1,0 +1,19 @@
+@use 'tokens' as *;
+
+/// Styles inside `@media (max-width: $width)`, e.g. `@include below($bp-phone) { … }`.
+@mixin below($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}
+
+/// Hidden on screen but still read by screen readers (labels, headings).
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
