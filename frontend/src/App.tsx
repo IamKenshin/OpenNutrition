@@ -6,7 +6,7 @@ import './App.css';
 type Result =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'found'; foods: FoodDetail[]; total: number }
+  | { status: 'found'; foods: FoodDetail[]; total: number; failed: number }
   | { status: 'empty'; query: string }
   | { status: 'error'; message: string };
 
@@ -37,8 +37,16 @@ export function App() {
         return;
       }
       // The cards need macros, which only the detail endpoint has; fetch them in parallel.
-      const foods = await Promise.all(items.map((item) => getFood(item.fdcId, controller.signal)));
-      setResult({ status: 'found', foods, total });
+      // One failed detail request drops only its own card, not the others.
+      const details = await Promise.allSettled(
+        items.map((item) => getFood(item.fdcId, controller.signal)),
+      );
+      if (controller.signal.aborted) return;
+      const foods = details.flatMap((d) => (d.status === 'fulfilled' ? [d.value] : []));
+      const failed = details.length - foods.length;
+      if (foods.length === 0) throw new Error('No food details loaded', { cause: details });
+      if (failed > 0) console.error('Some food details failed to load', details);
+      setResult({ status: 'found', foods, total, failed });
     } catch (error) {
       if (controller.signal.aborted) return;
       console.error(error);
@@ -97,6 +105,12 @@ export function App() {
                   <FoodCard key={food.fdcId} food={food} />
                 ))}
               </div>
+              {result.failed > 0 && (
+                <p className="status status-error" role="alert">
+                  {result.failed === 1 ? '1 match' : `${result.failed} matches`} couldn’t be loaded.
+                  Try searching again.
+                </p>
+              )}
               {result.total > result.foods.length && (
                 <p className="status">
                   Top {result.foods.length} of {result.total} matching foods

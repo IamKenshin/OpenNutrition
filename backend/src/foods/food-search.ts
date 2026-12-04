@@ -98,7 +98,8 @@ export const SEARCH_PAGE_SQL = `
   ) d
   CROSS JOIN LATERAL (
     SELECT (cardinality(d.head) > 0 AND d.head <@ t.query)
-             OR (d.head <@ t.groups AND cardinality(d.second) > 0 AND d.second <@ t.query)
+             OR (cardinality(d.head) > 0 AND d.head <@ t.groups
+                 AND cardinality(d.second) > 0 AND d.second <@ t.query)
              AS name_match,
            (SELECT count(*) FROM unnest(d.lexemes) x
              WHERE x = ANY (t.processing) AND NOT x = ANY (t.query)) AS processing,
