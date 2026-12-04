@@ -8,7 +8,9 @@ Personal nutrition tracking app. It is an npm-workspaces monorepo with two packa
 
 - `GET /health`
 - `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos; see `backend/src/foods/food-search.ts`). Each match includes `energyKcal`.
-- `GET /foods/:fdcId`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolveEnergyKcal` in `backend/src/foods/energy.ts` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists).
+- `GET /foods/:fdcId`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolveEnergyKcal` in `backend/src/foods/energy.ts` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists), and `macros` (protein, carbs, fat in g) resolved by `resolveMacros` in `backend/src/foods/macros.ts`.
+
+The frontend (`frontend/src/App.tsx`) is a single search page: it shows the top search match as a card with calories and macros per 100 g.
 
 ## Commands
 
