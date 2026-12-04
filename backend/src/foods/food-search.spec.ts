@@ -1,4 +1,10 @@
-import { likePrefix, searchWords } from './food-search';
+import {
+  GROUP_HEADS,
+  NATURAL_TERMS,
+  PROCESSING_TERMS,
+  searchPageParams,
+  searchWords,
+} from './food-search';
 
 describe('searchWords', () => {
   it('lowercases and splits on whitespace and commas', () => {
@@ -14,12 +20,26 @@ describe('searchWords', () => {
   });
 });
 
-describe('likePrefix', () => {
-  it('escapes LIKE wildcards and the escape character', () => {
-    expect(likePrefix('100%_a\\b')).toBe('100\\%\\_a\\\\b%');
+describe('searchPageParams', () => {
+  it('orders the parameters as SEARCH_PAGE_SQL expects', () => {
+    expect(searchPageParams(['greek', 'yogurt'], 'Greek yogurt', 4, 8)).toEqual([
+      ['greek', 'yogurt'],
+      'Greek yogurt',
+      4,
+      8,
+      'greek',
+      GROUP_HEADS.join(' '),
+      PROCESSING_TERMS.join(' '),
+      NATURAL_TERMS.join(' '),
+    ]);
   });
 
-  it('appends a trailing wildcard', () => {
-    expect(likePrefix('rice')).toBe('rice%');
+  it('passes the term lists as space-separated words for to_tsvector', () => {
+    const [, , , , , groups, processing, natural] = searchPageParams(['grape'], 'grape', 1, 0);
+    for (const list of [groups, processing, natural]) {
+      expect(list).toMatch(/^[a-z]+( [a-z]+)*$/);
+    }
+    expect(processing.split(' ')).toContain('juice');
+    expect(natural.split(' ')).toContain('raw');
   });
 });

@@ -9,6 +9,7 @@ import { FoodNutrient } from '../src/foods/entities/food-nutrient.entity';
 import { FoodPortion } from '../src/foods/entities/food-portion.entity';
 import { MeasureUnit } from '../src/foods/entities/measure-unit.entity';
 import { Nutrient } from '../src/foods/entities/nutrient.entity';
+import { SEARCH_COUNT_SQL, SEARCH_PAGE_SQL, searchPageParams } from '../src/foods/food-search';
 import { FoodsModule } from '../src/foods/foods.module';
 import { coconutOil } from './fixtures/coconut-oil';
 
@@ -52,9 +53,9 @@ describe('foods API (e2e)', () => {
     it('returns matches with paging defaults', async () => {
       tx.query.mockImplementation((sql: string) =>
         Promise.resolve(
-          sql.includes('count(*)')
+          sql === SEARCH_COUNT_SQL
             ? [{ total: 1 }]
-            : sql.includes('LIMIT')
+            : sql === SEARCH_PAGE_SQL
               ? [{ fdcId: 330458, description: 'Oil, coconut', category: 'Fats and Oils' }]
               : [],
         ),
@@ -79,14 +80,10 @@ describe('foods API (e2e)', () => {
         limit: 20,
         offset: 0,
       });
-      expect(tx.query).toHaveBeenCalledWith(expect.stringContaining('LIMIT'), [
-        ['coconut', 'oil'],
-        'coconut%',
-        'coconut oil',
-        20,
-        0,
-        'coconut',
-      ]);
+      expect(tx.query).toHaveBeenCalledWith(
+        SEARCH_PAGE_SQL,
+        searchPageParams(['coconut', 'oil'], 'coconut oil', 20, 0),
+      );
     });
 
     it.each([

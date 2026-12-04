@@ -3,7 +3,12 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Food } from './entities/food.entity';
 import { FoodNutrient } from './entities/food-nutrient.entity';
-import { SEARCH_COUNT_SQL, SEARCH_PAGE_SQL, SET_THRESHOLD_SQL } from './food-search';
+import {
+  SEARCH_COUNT_SQL,
+  SEARCH_PAGE_SQL,
+  searchPageParams,
+  SET_THRESHOLD_SQL,
+} from './food-search';
 import { FoodsService } from './foods.service';
 import { coconutOil } from '../../test/fixtures/coconut-oil';
 
@@ -163,14 +168,10 @@ describe('FoodsService', () => {
 
       expect(repo.manager.transaction).toHaveBeenCalledTimes(1);
       expect(tx.query).toHaveBeenNthCalledWith(1, SET_THRESHOLD_SQL, ['0.5']);
-      expect(tx.query).toHaveBeenCalledWith(SEARCH_PAGE_SQL, [
-        ['greek', 'yo_gurt'],
-        'greek%',
-        'Greek, yo_gurt',
-        3,
-        6,
-        'greek',
-      ]);
+      expect(tx.query).toHaveBeenCalledWith(
+        SEARCH_PAGE_SQL,
+        searchPageParams(['greek', 'yo_gurt'], 'Greek, yo_gurt', 3, 6),
+      );
       expect(tx.query).toHaveBeenCalledWith(SEARCH_COUNT_SQL, [['greek', 'yo_gurt'], 'greek']);
       expect(tx.find).toHaveBeenCalledWith(FoodNutrient, {
         select: { foodId: true, nutrientId: true, amount: true },

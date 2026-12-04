@@ -7,10 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Personal nutrition tracking app. It is an npm-workspaces monorepo with two packages: `backend/` (NestJS API) and `frontend/` (React SPA). Food data is the USDA Foundation Foods dataset (see the import command below). Endpoints so far:
 
 - `GET /health`
-- `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos; see `backend/src/foods/food-search.ts`). Each match includes `energyKcal`.
+- `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos). Ranking puts the whole, raw food first: foods whose name (the first comma part of the USDA description, or the second after a group word like "Nuts") matches the query after English stemming, then fewer processing words (juice, canned, flour…), then "raw"/"fresh"/"whole". The rules and word lists are in `backend/src/foods/food-search.ts`. Each match includes `energyKcal`.
 - `GET /foods/:fdcId`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolveEnergyKcal` in `backend/src/foods/energy.ts` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists), and `macros` (protein, carbs, fat in g) resolved by `resolveMacros` in `backend/src/foods/macros.ts`.
 
-The frontend (`frontend/src/App.tsx`) is a single search page: it shows the top search match as a card with calories and macros per 100 g.
+The frontend (`frontend/src/App.tsx`) is a single search page: it shows the top 4 search matches as cards with calories and macros per 100 g (one search request, then the detail endpoint for each match in parallel).
 
 ## Commands
 

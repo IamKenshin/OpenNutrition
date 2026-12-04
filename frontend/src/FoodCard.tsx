@@ -15,21 +15,26 @@ function Macro({ label, value }: { label: string; value: number | null }) {
 /** One food's calories and macros, per 100 g. */
 export function FoodCard({ food }: { food: FoodDetail }) {
   return (
-    <article className="food-card" aria-labelledby="food-name">
-      <h2 id="food-name" className="food-name">
-        {food.description}
-      </h2>
-      {food.category && <p className="food-category">{food.category}</p>}
+    <article className="food-card" aria-labelledby={`food-name-${food.fdcId}`}>
+      {/* Three rows (header, calories, macros) that line up across cards; see .food-card. */}
+      <header>
+        <h2 id={`food-name-${food.fdcId}`} className="food-name">
+          {food.description}
+        </h2>
+        {food.category && <p className="food-category">{food.category}</p>}
+      </header>
 
-      {food.energy ? (
-        <div className="calories">
-          <span className="calories-value">{kcal.format(food.energy.kcal)}</span>
-          <span className="calories-unit">kcal</span>
-        </div>
-      ) : (
-        <p className="calories calories-missing">No calorie data</p>
-      )}
-      <p className="per-100g">per 100 g</p>
+      <div>
+        {food.energy ? (
+          <div className="calories">
+            <span className="calories-value">{kcal.format(food.energy.kcal)}</span>
+            <span className="calories-unit">kcal</span>
+          </div>
+        ) : (
+          <p className="calories calories-missing">No calorie data</p>
+        )}
+        <p className="per-100g">per 100 g</p>
+      </div>
 
       <div className="macros">
         <Macro label="Protein" value={food.macros.proteinG} />
