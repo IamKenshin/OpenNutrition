@@ -1,3 +1,5 @@
+import type { Macros } from '../macros';
+
 /** Response body of `GET /foods/:fdcId`. All nutrient amounts are per 100 g of the food. */
 export interface FoodDetailDto {
   fdcId: number;
@@ -9,6 +11,8 @@ export interface FoodDetailDto {
   isHistoricalReference: boolean;
   /** kcal per 100 g, picked by `resolveEnergyKcal`; null when USDA reports no energy. */
   energy: EnergyDto | null;
+  /** g per 100 g, picked by `resolveMacros`; each null when USDA reports none. */
+  macros: Macros;
   conversionFactors: {
     protein: number | null;
     calorie: { protein: number | null; fat: number | null; carbohydrate: number | null };

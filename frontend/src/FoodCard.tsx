@@ -1,0 +1,41 @@
+import type { FoodDetail } from './api.ts';
+
+const grams = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+const kcal = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+
+function Macro({ label, value }: { label: string; value: number | null }) {
+  return (
+    <div className="macro">
+      <span className="macro-value">{value === null ? '—' : `${grams.format(value)} g`}</span>
+      <span className="macro-label">{label}</span>
+    </div>
+  );
+}
+
+/** One food's calories and macros, per 100 g. */
+export function FoodCard({ food }: { food: FoodDetail }) {
+  return (
+    <article className="food-card" aria-labelledby="food-name">
+      <h2 id="food-name" className="food-name">
+        {food.description}
+      </h2>
+      {food.category && <p className="food-category">{food.category}</p>}
+
+      {food.energy ? (
+        <div className="calories">
+          <span className="calories-value">{kcal.format(food.energy.kcal)}</span>
+          <span className="calories-unit">kcal</span>
+        </div>
+      ) : (
+        <p className="calories calories-missing">No calorie data</p>
+      )}
+      <p className="per-100g">per 100 g</p>
+
+      <div className="macros">
+        <Macro label="Protein" value={food.macros.proteinG} />
+        <Macro label="Carbs" value={food.macros.carbohydrateG} />
+        <Macro label="Fat" value={food.macros.fatG} />
+      </div>
+    </article>
+  );
+}

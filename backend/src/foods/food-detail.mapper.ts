@@ -1,6 +1,7 @@
 import type { FoodDetailDto, FoodNutrientDto, FoodPortionDto } from './dto/food-detail.dto';
 import { resolveEnergyKcal } from './energy';
 import type { Food } from './entities/food.entity';
+import { resolveMacros } from './macros';
 
 const byNullableNumber = (a: number | null, b: number | null): number =>
   (a ?? Number.MAX_SAFE_INTEGER) - (b ?? Number.MAX_SAFE_INTEGER);
@@ -43,7 +44,8 @@ export function toFoodDetailDto(food: Food): FoodDetailDto {
       gramWeight: p.gramWeight,
     }));
 
-  const energy = resolveEnergyKcal(nutrients.map((n) => ({ ...n, nutrientId: n.id })));
+  const candidates = nutrients.map((n) => ({ ...n, nutrientId: n.id }));
+  const energy = resolveEnergyKcal(candidates);
 
   return {
     fdcId: food.fdcId,
@@ -55,6 +57,7 @@ export function toFoodDetailDto(food: Food): FoodDetailDto {
     energy: energy
       ? { kcal: energy.amount, nutrientId: energy.id, nutrientName: energy.name }
       : null,
+    macros: resolveMacros(candidates),
     conversionFactors: {
       protein: food.proteinConversionFactor,
       calorie: {

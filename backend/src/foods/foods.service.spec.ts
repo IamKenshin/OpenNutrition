@@ -46,6 +46,7 @@ describe('FoodsService', () => {
       ndbNumber: 4047,
       publicationDate: '2019-04-01',
       energy: { kcal: 833, nutrientId: 1008, nutrientName: 'Energy' },
+      macros: { proteinG: null, fatG: 99.1, carbohydrateG: null },
       conversionFactors: {
         protein: 6.25,
         calorie: { protein: 3.47, fat: 8.37, carbohydrate: 4.07 },
