@@ -1,0 +1,20 @@
+@use '../../styles/tokens' as *;
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 8px;
+  background: linear-gradient(160deg, $green-100, $sky-100);
+  border-radius: $radius-md;
+}
+
+.value {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.label {
+  font-size: 0.8rem;
+  color: $muted;
+}

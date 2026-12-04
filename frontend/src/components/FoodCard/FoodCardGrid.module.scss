@@ -1,0 +1,15 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 280px));
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 1200px;
+
+  @include below($bp-phone) {
+    grid-template-columns: minmax(0, 380px);
+  }
+}

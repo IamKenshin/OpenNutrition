@@ -1,0 +1,65 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.search {
+  display: flex;
+  gap: 8px;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 8px;
+  background: $surface;
+  border-radius: $radius-lg;
+  box-shadow: 0 12px 32px rgb(6 50 40 / 0.22);
+
+  // One focus ring around the whole box, not a second one inside it.
+  &:focus-within {
+    outline: 3px solid $green-700;
+    outline-offset: 3px;
+  }
+}
+
+.label {
+  @include visually-hidden;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: none;
+  border-radius: $radius-md;
+  font: inherit;
+  font-size: 1rem;
+  color: $ink;
+  background: transparent;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.button {
+  padding: 0 22px;
+  border: none;
+  border-radius: $radius-md;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: $green-700;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover:not(:disabled) {
+    background: $green-800;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $ink;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    background: $button-disabled;
+    cursor: not-allowed;
+  }
+}
