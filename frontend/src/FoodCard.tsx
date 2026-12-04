@@ -3,10 +3,21 @@ import type { FoodDetail } from './api.ts';
 const grams = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const kcal = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 
+/**
+ * No food has a negative amount of a nutrient, but USDA data can contain one: carbohydrate
+ * "by difference" is 100 g minus the other components, so lab rounding can push it below
+ * zero (raw chicken breast: -0.4 g). Show those as 0.
+ */
+function nonNegative(value: number): number {
+  return Math.max(0, value);
+}
+
 function Macro({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="macro">
-      <span className="macro-value">{value === null ? '—' : `${grams.format(value)} g`}</span>
+      <span className="macro-value">
+        {value === null ? '—' : `${grams.format(nonNegative(value))} g`}
+      </span>
       <span className="macro-label">{label}</span>
     </div>
   );
@@ -27,7 +38,7 @@ export function FoodCard({ food }: { food: FoodDetail }) {
       <div>
         {food.energy ? (
           <div className="calories">
-            <span className="calories-value">{kcal.format(food.energy.kcal)}</span>
+            <span className="calories-value">{kcal.format(nonNegative(food.energy.kcal))}</span>
             <span className="calories-unit">kcal</span>
           </div>
         ) : (
