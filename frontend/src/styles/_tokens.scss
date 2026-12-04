@@ -12,10 +12,17 @@ $sky-100: #e3f5fd; // second stop of the macro tile gradient
 $ink: #0f2a1d; // 5.1:1 on $green-500
 $muted: #4b6355;
 $error: #b42318;
+$white: #ffffff; // text on $green-700 or darker
 $surface: #ffffff;
 $page: #f3f8f6;
 $border: #dfece6;
 $button-disabled: #9fbfa4;
+
+// Shadows, tinted with the page's dark green rather than black.
+$shadow-card:
+  0 1px 2px rgb(15 42 29 / 0.06),
+  0 10px 30px rgb(15 42 29 / 0.1);
+$shadow-raised: 0 12px 32px rgb(6 50 40 / 0.22); // the search box, floating on the hero
 
 $radius-lg: 20px;
 $radius-md: 12px;

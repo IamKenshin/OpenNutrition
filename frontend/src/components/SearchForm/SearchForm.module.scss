@@ -9,7 +9,7 @@
   padding: 8px;
   background: $surface;
   border-radius: $radius-lg;
-  box-shadow: 0 12px 32px rgb(6 50 40 / 0.22);
+  box-shadow: $shadow-raised;
 
   // One focus ring around the whole box, not a second one inside it.
   &:focus-within {
@@ -44,7 +44,7 @@
   border-radius: $radius-md;
   font: inherit;
   font-weight: 600;
-  color: #fff;
+  color: $white;
   background: $green-700;
   cursor: pointer;
   transition: background 0.15s;

@@ -3,7 +3,7 @@
 .hero {
   padding: 64px 24px 112px;
   text-align: center;
-  color: #fff;
+  color: $white;
   // Dark green behind the white heading and tagline (≥ 4.9:1 down to 50%), then fades into
   // the page background so the hero flows into the results section.
   background: linear-gradient(180deg, $green-800 0%, $green-700 50%, $page 100%);
