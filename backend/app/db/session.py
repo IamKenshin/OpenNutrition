@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -44,6 +45,13 @@ def get_session() -> Iterator[Session]:
         yield session
 
 
+def describe_db_error(err: BaseException) -> str:
+    """The driver's own first line, without SQLAlchemy's wrapper text and links."""
+    source = err.orig if isinstance(err, DBAPIError) and err.orig is not None else err
+    lines = str(source).strip().splitlines()
+    return lines[0] if lines else type(source).__name__
+
+
 def wait_for_database(
     engine: Engine,
     attempts: int = STARTUP_ATTEMPTS,
@@ -59,7 +67,7 @@ def wait_for_database(
                 raise
             logger.error(
                 "Unable to connect to the database (%s). Retrying (%d)...",
-                str(err).strip().splitlines()[0] if str(err).strip() else type(err).__name__,
+                describe_db_error(err),
                 attempt,
             )
             time.sleep(delay_s)

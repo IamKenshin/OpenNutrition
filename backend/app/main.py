@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.db.session import get_engine, wait_for_database
+from app.health.router import router as health_router
 from app.redis.client import connect_redis
 
 logger = logging.getLogger("app")
@@ -43,6 +44,7 @@ def create_app() -> FastAPI:
     )
     app.state.redis = None
     install_error_handlers(app)
+    app.include_router(health_router)
     return app
 
 
