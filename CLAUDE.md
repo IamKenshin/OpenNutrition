@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Personal nutrition tracking app: a Python **FastAPI** backend in `backend/` (a uv project, not an npm workspace) and a React SPA in `frontend/` (the only npm workspace). Food data is the USDA Foundation Foods dataset (see the import command below). Endpoints so far:
+Personal nutrition tracking app: a Python **FastAPI** backend in `backend/` (a uv project) and a React SPA in `frontend/` (its own npm project). Food data is the USDA Foundation Foods dataset (see the import command below). Endpoints so far:
 
 - `GET /health`: checks Postgres and, when `REDIS_URL` is set, Redis. Body in the old @nestjs/terminus shape `{status, info, error, details}`; 200 when all are up, 503 otherwise.
 - `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos). Ranking puts the whole, raw food first: foods whose name (the first comma part of the USDA description, or the second after a group word like "Nuts") matches the query after English stemming, then fewer processing words (juice, canned, flour…), then "raw"/"fresh"/"whole". The rules and word lists are in `backend/app/foods/search.py`. Each match includes `energyKcal`.
@@ -16,15 +16,20 @@ The frontend is a single search page (`frontend/src/App.tsx`, built from compone
 
 ## Commands
 
-The frontend and the backend have separate tooling. **Frontend: npm, from the repo root** (it is the only npm workspace):
+Each side has its own tooling, run from its own folder. **Frontend: npm, from `frontend/`** (its own `package.json` and `package-lock.json`; there is no npm workspace):
 
 ```sh
-npm install                       # frontend and root tooling (ESLint, Prettier)
+npm install                       # frontend dependencies, ESLint, TypeScript
 npm run dev                       # vite :5173 (proxies /api to the backend)
 npm run lint                      # ESLint; lint:fix to autofix
-npm run format:check              # Prettier (also Markdown/JSON anywhere in the repo); `npm run format` to write
 npm run typecheck                 # tsc
 npm run build                     # frontend build
+```
+
+**Formatting: npm, from the repo root.** The root `package.json` holds only Prettier, which formats the whole repo (frontend code, Markdown, JSON, YAML). Run `npm install` there once.
+
+```sh
+npm run format:check              # Prettier --check over the repo; `npm run format` to write
 ```
 
 **Backend: uv, from `backend/`.** Tasks are poethepoet tasks in `backend/pyproject.toml` (`[tool.poe.tasks]`); `uv run poe` lists them. Nothing backend-related goes through npm.
@@ -70,7 +75,7 @@ uv run poe import:foundation path/to/FoodData_Central_foundation_food_json_2026-
 ## Environment gotchas
 
 - **Python 3.13**, pinned in `backend/.python-version`; uv fetches it if needed. Always go through `uv run` (or `uv run poe <task>`), never a system `python`/`pip`: dependencies live only in `backend/.venv`. Add dependencies with `uv add <pkg>` (or `uv add --dev`) in `backend/` so `uv.lock` stays in sync, and commit `uv.lock`.
-- **Node ≥ 20.19** is still required for the frontend (pinned in `.node-version`). This machine also has an old system Node 14 at `C:\Program Files\nodejs`. fnm only provides Node 26 in shells where `fnm env` has run. If you see `SyntaxError: Unexpected string` or npm 6-style `npm ERR! code ELIFECYCLE`, the wrong Node is active.
+- **Node ≥ 20.19** is still required for the frontend and Prettier (pinned in `.node-version`, at the root and in `frontend/`; keep the two equal). This machine also has an old system Node 14 at `C:\Program Files\nodejs`. fnm only provides Node 26 in shells where `fnm env` has run. If you see `SyntaxError: Unexpected string` or npm 6-style `npm ERR! code ELIFECYCLE`, the wrong Node is active.
 - **TypeScript is pinned to `~6.0` on purpose** (frontend). Do not upgrade to TypeScript 7: typescript-eslint (`<6.1`) doesn't support it yet.
 - **Sync SQLAlchemy, not async.** Route handlers are plain `def`, which FastAPI runs in its thread pool. Don't make a handler `async def` while it uses the session or the Redis client: that would block the event loop.
 - **A `Result` is not a mapping.** `dict(session.execute(select(a, b)))` fails, because `Result` has `.keys()`; build the dict with a comprehension.
@@ -139,5 +144,5 @@ In dev, the frontend calls `/api/*`. Vite proxies that to `VITE_API_PROXY_TARGET
 ### Lint, format and types
 
 - Backend: ruff for lint and format (config in `backend/pyproject.toml`: line length 100, double quotes) and `mypy --strict` with the pydantic plugin over `app`, `tests` and `alembic`. Keep `# type: ignore` and `# noqa` rare and say why.
-- Frontend: one flat ESLint config, `eslint.config.mjs` at the root, with type-aware `typescript-eslint` via `projectService`, `react-hooks` and `react-refresh` for `frontend/**`. It ignores `DEPRECATED/` and `backend/.venv`. Formatting is owned by Prettier (`.prettierrc.json`: single quotes, trailing commas, width 100, LF). TypeScript strictness lives in `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`); the frontend uses project references (`tsconfig.app.json` for `src/`, `tsconfig.node.json` for `vite.config.ts`).
+- Frontend: one flat ESLint config, `frontend/eslint.config.mjs`, with type-aware `typescript-eslint` via `projectService`, and `react-hooks` and `react-refresh` for `src/**`. It only sees `frontend/`. Formatting is owned by Prettier, installed at the root and run over the whole repo (`.prettierrc.json`: single quotes, trailing commas, width 100, LF; `.prettierignore` skips `DEPRECATED/`). TypeScript strictness lives in `frontend/tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`); the frontend uses project references (`tsconfig.app.json` for `src/`, `tsconfig.node.json` for `vite.config.ts`).
 - Line endings are LF everywhere (`.gitattributes`, `.editorconfig`).

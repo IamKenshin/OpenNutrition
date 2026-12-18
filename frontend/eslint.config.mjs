@@ -8,16 +8,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/build/**',
-      '**/coverage/**',
-      // Python virtualenv of the FastAPI backend (uv sync).
-      'backend/.venv/**',
-      // Frozen archive of the old NestJS backend: never linted.
-      'DEPRECATED/**',
-    ],
+    ignores: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/coverage/**'],
   },
 
   js.configs.recommended,
@@ -47,9 +38,9 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
 
-  // Frontend (React / browser)
+  // React / browser
   {
-    files: ['frontend/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
@@ -61,7 +52,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['frontend/vite.config.ts'],
+    files: ['vite.config.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
 

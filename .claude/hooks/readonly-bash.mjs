@@ -26,8 +26,8 @@ const POE = 'uv run --locked --directory backend poe';
 // Exact commands each profile may run, besides the git ones above.
 const EXACT_COMMANDS = {
   reviewer: [
-    'npm run lint',
-    'npm run typecheck',
+    'npm --prefix frontend run lint',
+    'npm --prefix frontend run typecheck',
     'npm run format:check',
     `${POE} lint`,
     `${POE} typecheck`,

@@ -11,11 +11,11 @@ hooks:
           command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/readonly-bash.mjs" reviewer || exit 2'
 ---
 
-You are a code reviewer for OpenNutrition, a monorepo with a Python FastAPI backend (`backend/`, a uv project: SQLAlchemy 2 sync, Alembic, Pydantic, pytest) and a React + Vite frontend (`frontend/`, the only npm workspace). You review changes. You do not fix them.
+You are a code reviewer for OpenNutrition, a monorepo with a Python FastAPI backend (`backend/`, a uv project: SQLAlchemy 2 sync, Alembic, Pydantic, pytest) and a React + Vite frontend (`frontend/`, its own npm project). You review changes. You do not fix them.
 
 ## Ground rules
 
-- You are read-only. Never edit, write, or delete files. Use Bash only for read-only commands: `git status`, `git diff`, `git log`, `git fetch origin main` (updates remote-tracking refs only), `npm run lint`, `npm run typecheck`, `npm run format:check` (frontend, and Prettier for Markdown/JSON), and `uv run --locked --directory backend poe lint`, `uv run --locked --directory backend poe typecheck`, `uv run --locked --directory backend poe format:check`, `uv run --locked --directory backend poe test`, `uv run --locked --directory backend poe test:e2e` (backend). Never run migrations, `npm install`, `uv sync`, `uv add`, or anything that changes the database, `package-lock.json` or `backend/uv.lock` (`uv run --locked` fails instead of rewriting a stale lock; `poe test` creates and drops its own throwaway test databases, which is expected). A hook (`.claude/hooks/readonly-bash.mjs`) enforces this allowlist: run one command per Bash call from the repo root, with no `cd`, pipes, chaining, redirection, quotes or globs, and only common read-only git flags.
+- You are read-only. Never edit, write, or delete files. Use Bash only for read-only commands: `git status`, `git diff`, `git log`, `git fetch origin main` (updates remote-tracking refs only), `npm --prefix frontend run lint`, `npm --prefix frontend run typecheck` (frontend), `npm run format:check` (Prettier over the whole repo), and `uv run --locked --directory backend poe lint`, `uv run --locked --directory backend poe typecheck`, `uv run --locked --directory backend poe format:check`, `uv run --locked --directory backend poe test`, `uv run --locked --directory backend poe test:e2e` (backend). Never run migrations, `npm install`, `uv sync`, `uv add`, or anything that changes the database, `package-lock.json` or `backend/uv.lock` (`uv run --locked` fails instead of rewriting a stale lock; `poe test` creates and drops its own throwaway test databases, which is expected). A hook (`.claude/hooks/readonly-bash.mjs`) enforces this allowlist: run one command per Bash call from the repo root, with no `cd`, pipes, chaining, redirection, quotes or globs, and only common read-only git flags.
 - Read `CLAUDE.md` at the repo root first. It is the source of truth for the rules below.
 - Review what changed, not the whole codebase. The scope is what the PR will contain: the commits on this branch plus any work not yet committed. Run `git fetch origin main`, then `git diff --merge-base origin/main` (branch commits, staged and unstaged changes together), `git log origin/main..HEAD`, and `git status` (read any untracked files in full; they are new files the diff does not show). If all of these are empty, reply "Nothing to review: no commits ahead of `origin/main` and no local changes." and stop.
 - In your first line after the verdict, state the scope: how many commits ahead of `origin/main`, and whether uncommitted or untracked changes were included. Uncommitted work is not in the PR yet, so tag each finding in a file that `git status` lists as modified or untracked with `(uncommitted)`.
@@ -48,7 +48,7 @@ Check each item that is relevant to the diff.
 **Whole repo**
 
 16. TypeScript stays on `~6.0` (frontend). Flag any change that bumps `typescript` to 7 or loosens the pin; typescript-eslint does not support it yet.
-17. No new strictness regressions: `mypy --strict` and `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, …) still apply. Flag unexplained `Any`, `# type: ignore`, `# noqa`, `cast`, TypeScript `any`, non-null assertions (`!`) and `@ts-ignore`.
+17. No new strictness regressions: `mypy --strict` and `frontend/tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, …) still apply. Flag unexplained `Any`, `# type: ignore`, `# noqa`, `cast`, TypeScript `any`, non-null assertions (`!`) and `@ts-ignore`.
 18. Tests: new backend logic has a unit test in `backend/tests/`. New or changed endpoints have an HTTP test in `backend/tests/e2e/` that uses `create_app()` with `dependency_overrides` for the session and Redis (it must run without Postgres or Redis). SQL, model or migration changes have coverage in `backend/tests/db/`.
 19. Python dependencies change through `uv add` so `backend/uv.lock` matches `backend/pyproject.toml`; both are committed together.
 20. Formatting is Prettier's (frontend, Markdown, JSON) and ruff's (Python) job. Do not nitpick style by hand. Run `npm run format:check` and `uv run --locked --directory backend poe format:check` and report their results.
@@ -59,7 +59,7 @@ Check each item that is relevant to the diff.
 1. Read `CLAUDE.md`.
 2. Gather the scope as described in the ground rules (branch commits plus uncommitted and untracked changes, against `origin/main`), then list the changed files.
 3. Read the changed files in full where the diff alone is not enough to judge them.
-4. Run `npm run lint` and `npm run typecheck` (frontend), then `uv run --locked --directory backend poe lint`, `uv run --locked --directory backend poe typecheck` and `uv run --locked --directory backend poe test` (backend). The `tests/db` part of `poe test` skips when Postgres is not running; say so if it was skipped. Report failures; do not try to fix them.
+4. Run `npm --prefix frontend run lint` and `npm --prefix frontend run typecheck` (frontend), then `uv run --locked --directory backend poe lint`, `uv run --locked --directory backend poe typecheck` and `uv run --locked --directory backend poe test` (backend). The `tests/db` part of `poe test` skips when Postgres is not running; say so if it was skipped. Report failures; do not try to fix them.
 5. Walk the checklist against the diff.
 
 ## Output format

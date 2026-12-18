@@ -5,7 +5,7 @@ Personal nutrition tracking app. A monorepo with a Python API and a React fronte
 | Package     | Stack                                                                                          |
 | ----------- | ---------------------------------------------------------------------------------------------- |
 | `backend/`  | Python 3.13, FastAPI, SQLAlchemy 2 (sync) + psycopg 3, Alembic, PostgreSQL, Redis, pytest (uv) |
-| `frontend/` | React 19, TypeScript, Vite, Sass (the only npm workspace)                                      |
+| `frontend/` | React 19, TypeScript, Vite, Sass, ESLint (npm)                                                 |
 
 Food data is the USDA FoodData Central Foundation Foods dataset. The old NestJS backend is archived,
 read-only, in `DEPRECATED/backend/node` (see `DEPRECATED/README.md`).
@@ -41,9 +41,12 @@ read-only, in `DEPRECATED/backend/node` (see `DEPRECATED/README.md`).
 │   │   └── db/                   Real Postgres: migrations, search, import (skip if none)
 │   ├── pyproject.toml / uv.lock  Dependencies, backend tasks (poe), ruff, mypy, pytest
 │   └── .python-version           Python pin (3.13)
-├── frontend/                     React SPA (native ESM)
+├── frontend/                     React SPA (native ESM), its own npm project
 │   ├── src/                      App.tsx, components/, hooks/, styles/, api.ts
-│   └── vite.config.ts            Dev server :5173, proxies /api/* → backend
+│   ├── vite.config.ts            Dev server :5173, proxies /api/* → backend
+│   ├── eslint.config.mjs         Flat ESLint config
+│   ├── tsconfig.base.json        Shared strict TypeScript settings
+│   └── package.json / package-lock.json   Frontend dependencies and scripts
 ├── DEPRECATED/                   Frozen archive of the NestJS backend. Never imported or run
 ├── .claude/                      Claude Code setup
 │   ├── agents/
@@ -53,10 +56,8 @@ read-only, in `DEPRECATED/backend/node` (see `DEPRECATED/README.md`).
 │       └── readonly-bash.mjs     Allowlist hook that keeps the agents read-only
 ├── .env.example                  One shared .env for compose, backend, Alembic and Vite
 ├── docker-compose.yml            Postgres 17 + Redis 8
-├── eslint.config.mjs             Flat ESLint config (frontend)
-├── tsconfig.base.json            Shared strict TypeScript settings (frontend)
 ├── CLAUDE.md                     Conventions and gotchas for Claude Code
-└── package.json                  Frontend workspace + frontend scripts
+└── package.json                  Prettier only: formats the whole repo (Markdown, JSON, frontend)
 ```
 
 ### How the pieces connect
@@ -100,13 +101,13 @@ flowchart LR
 ## Prerequisites
 
 - Python 3.13 and [uv](https://docs.astral.sh/uv/) (`uv` installs the pinned Python itself if it's missing)
-- Node.js ≥ 20.19 (pinned in `.node-version`) and npm ≥ 7, for the frontend only
+- Node.js ≥ 20.19 (pinned in `.node-version`) and npm ≥ 7, for the frontend and Prettier
   - `.npmrc` sets `engine-strict`, so `npm install` refuses an older Node.
 - Docker (for the local Postgres and Redis containers)
 
 ## Getting started
 
-The two sides have separate tooling: npm for the frontend, run from the repo root, and uv for the backend, run from `backend/`. Backend tasks are defined in `backend/pyproject.toml` and run with [poe](https://poethepoet.natn.io/) (`uv run poe <task>`; `uv run poe` alone lists them).
+Each side has its own tooling and is run from its own folder: npm in `frontend/`, uv in `backend/`. Backend tasks are defined in `backend/pyproject.toml` and run with [poe](https://poethepoet.natn.io/) (`uv run poe <task>`; `uv run poe` alone lists them).
 
 ```sh
 cp .env.example .env                 # shared by docker-compose, the backend, Alembic and Vite
@@ -119,7 +120,8 @@ uv run poe db:migrate                # create the schema (Alembic upgrade head)
 uv run poe import:foundation path/to/FoodData_Central_foundation_food_json_2026-10-29.json
 uv run poe dev                       # API on :3000, restarts on code changes
 
-# frontend (repo root, second terminal)
+# frontend (in frontend/, second terminal)
+cd frontend
 npm install
 npm run dev                          # dev server on :5173
 ```
@@ -140,15 +142,18 @@ Errors use one body shape: `{"statusCode": 404, "message": "Food 1 not found", "
 
 ## Scripts
 
-### Frontend (npm, from the repo root)
+### Frontend (npm, from `frontend/`)
 
-| Script                            | What it does                         |
-| --------------------------------- | ------------------------------------ |
-| `npm run dev`                     | Vite dev server on :5173             |
-| `npm run build` / `preview`       | Build the frontend / serve the build |
-| `npm run typecheck`               | `tsc`                                |
-| `npm run lint` / `lint:fix`       | ESLint                               |
-| `npm run format` / `format:check` | Prettier (also Markdown and JSON)    |
+| Script                      | What it does                         |
+| --------------------------- | ------------------------------------ |
+| `npm run dev`               | Vite dev server on :5173             |
+| `npm run build` / `preview` | Build the frontend / serve the build |
+| `npm run typecheck`         | `tsc`                                |
+| `npm run lint` / `lint:fix` | ESLint                               |
+
+### Formatting (npm, from the repo root)
+
+The root `package.json` only holds Prettier, which formats the whole repo: frontend code, Markdown, JSON and YAML (`.prettierrc.json`, `.prettierignore`). Run `npm install` once at the root, then `npm run format` or `npm run format:check`. Python is formatted by ruff (`uv run poe format`).
 
 ### Backend (uv + poe, from `backend/`)
 
