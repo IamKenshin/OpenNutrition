@@ -8,7 +8,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/coverage/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/build/**',
+      '**/coverage/**',
+      // Frozen archive of the old NestJS backend: never linted.
+      'DEPRECATED/**',
+    ],
   },
 
   js.configs.recommended,
@@ -36,21 +43,6 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: { ...globals.node } },
-  },
-
-  // Backend (NestJS / Node)
-  {
-    files: ['backend/**/*.ts'],
-    languageOptions: { globals: { ...globals.node } },
-  },
-  {
-    files: ['backend/**/*.spec.ts', 'backend/**/*.e2e-spec.ts'],
-    languageOptions: { globals: { ...globals.jest } },
-    rules: {
-      // Jest asymmetric matchers (expect.any etc.) are typed as `any`
-      '@typescript-eslint/no-unsafe-assignment': 'off',
-      '@typescript-eslint/unbound-method': 'off',
-    },
   },
 
   // Frontend (React / browser)
