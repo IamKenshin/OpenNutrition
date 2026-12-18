@@ -13,6 +13,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/build/**',
       '**/coverage/**',
+      // Python virtualenv of the FastAPI backend (uv sync).
+      'backend/.venv/**',
       // Frozen archive of the old NestJS backend: never linted.
       'DEPRECATED/**',
     ],
