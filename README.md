@@ -39,7 +39,7 @@ read-only, in `DEPRECATED/backend/node` (see `DEPRECATED/README.md`).
 │   ├── tests/                    Unit tests (no services needed)
 │   │   ├── e2e/                  HTTP tests via TestClient, no DB or Redis needed
 │   │   └── db/                   Real Postgres: migrations, search, import (skip if none)
-│   ├── pyproject.toml / uv.lock  Dependencies, ruff, mypy and pytest config
+│   ├── pyproject.toml / uv.lock  Dependencies, backend tasks (poe), ruff, mypy, pytest
 │   └── .python-version           Python pin (3.13)
 ├── frontend/                     React SPA (native ESM)
 │   ├── src/                      App.tsx, components/, hooks/, styles/, api.ts
@@ -56,7 +56,7 @@ read-only, in `DEPRECATED/backend/node` (see `DEPRECATED/README.md`).
 ├── eslint.config.mjs             Flat ESLint config (frontend)
 ├── tsconfig.base.json            Shared strict TypeScript settings (frontend)
 ├── CLAUDE.md                     Conventions and gotchas for Claude Code
-└── package.json                  Frontend workspace + root scripts for both sides
+└── package.json                  Frontend workspace + frontend scripts
 ```
 
 ### How the pieces connect
@@ -100,25 +100,33 @@ flowchart LR
 ## Prerequisites
 
 - Python 3.13 and [uv](https://docs.astral.sh/uv/) (`uv` installs the pinned Python itself if it's missing)
-- Node.js ≥ 20.19 (pinned in `.node-version`) and npm ≥ 7, for the frontend and the root scripts
+- Node.js ≥ 20.19 (pinned in `.node-version`) and npm ≥ 7, for the frontend only
   - `.npmrc` sets `engine-strict`, so `npm install` refuses an older Node.
 - Docker (for the local Postgres and Redis containers)
 
 ## Getting started
 
+The two sides have separate tooling: npm for the frontend, run from the repo root, and uv for the backend, run from `backend/`. Backend tasks are defined in `backend/pyproject.toml` and run with [poe](https://poethepoet.natn.io/) (`uv run poe <task>`; `uv run poe` alone lists them).
+
 ```sh
 cp .env.example .env                 # shared by docker-compose, the backend, Alembic and Vite
-npm install                          # frontend + root tooling
-uv sync --directory backend          # backend virtualenv (backend/.venv) from uv.lock
-npm run db:up                        # start Postgres + Redis and wait until healthy
-npm run db:migrate                   # create the schema (Alembic upgrade head)
-npm run import:foundation -- path/to/FoodData_Central_foundation_food_json_2026-10-29.json
-npm run dev                          # backend on :3000 (reload), frontend on :5173
+
+# backend (in backend/)
+cd backend
+uv sync                              # virtualenv (backend/.venv) from uv.lock
+uv run poe db:up                     # start Postgres + Redis and wait until healthy
+uv run poe db:migrate                # create the schema (Alembic upgrade head)
+uv run poe import:foundation path/to/FoodData_Central_foundation_food_json_2026-10-29.json
+uv run poe dev                       # API on :3000, restarts on code changes
+
+# frontend (repo root, second terminal)
+npm install
+npm run dev                          # dev server on :5173
 ```
 
 Check it's alive: `curl http://localhost:3000/health`. The frontend dev server also proxies `/api/*` to the backend, so `http://localhost:5173/api/health` works too.
 
-To start over with an empty database: `docker compose down -v`, then `npm run db:up` and `npm run db:migrate` again. All data can be regenerated from the USDA file.
+To start over with an empty database: `uv run poe db:down -v`, then `uv run poe db:up` and `uv run poe db:migrate` again. All data can be regenerated from the USDA file.
 
 ## API
 
@@ -130,25 +138,37 @@ To start over with an empty database: `docker compose down -v`, then `npm run db
 
 Errors use one body shape: `{"statusCode": 404, "message": "Food 1 not found", "error": "Not Found"}`. Invalid query parameters are a 400 with `message` as a list.
 
-## Scripts (run from the repo root)
+## Scripts
 
-| Script                                 | What it does                                                       |
-| -------------------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`                          | Backend (reload) + frontend dev server                             |
-| `npm run dev:backend` / `dev:frontend` | Run one side only                                                  |
-| `npm run build`                        | Build the frontend                                                 |
-| `npm run typecheck`                    | `tsc` (frontend) + `mypy --strict` (backend); `typecheck:py` alone |
-| `npm run lint` / `lint:fix`            | ESLint + `ruff check`; `lint:py` for the backend alone             |
-| `npm run format` / `format:check`      | Prettier + `ruff format`                                           |
-| `npm test`                             | Backend pytest suite (the `tests/db` part skips without Postgres)  |
-| `npm run test:e2e`                     | Backend HTTP tests only (`tests/e2e`, no DB or Redis needed)       |
-| `npm run db:up` / `db:down`            | Start / stop the Postgres and Redis containers                     |
-| `npm run db:migrate`                   | `alembic upgrade head`                                             |
-| `npm run db:revision -- "add x"`       | `alembic revision --autogenerate -m "add x"`                       |
-| `npm run db:current` / `db:check`      | Current revision / fail if the models and migrations disagree      |
-| `npm run import:foundation -- <file>`  | Load (or re-load) a USDA Foundation Foods JSON download            |
+### Frontend (npm, from the repo root)
 
-Arguments after `--` go to the underlying tool, e.g. `npm test -- -k search` or `npm test -- tests/test_search.py`. Inside `backend/` you can also call the tools directly: `uv run pytest`, `uv run alembic …`.
+| Script                            | What it does                         |
+| --------------------------------- | ------------------------------------ |
+| `npm run dev`                     | Vite dev server on :5173             |
+| `npm run build` / `preview`       | Build the frontend / serve the build |
+| `npm run typecheck`               | `tsc`                                |
+| `npm run lint` / `lint:fix`       | ESLint                               |
+| `npm run format` / `format:check` | Prettier (also Markdown and JSON)    |
+
+### Backend (uv + poe, from `backend/`)
+
+| Task                                  | What it does                                                    |
+| ------------------------------------- | --------------------------------------------------------------- |
+| `uv run poe dev`                      | API on `PORT` (default 3000), restarts on code changes          |
+| `uv run poe start`                    | The same without reload                                         |
+| `uv run poe test`                     | Whole pytest suite (the `tests/db` part skips without Postgres) |
+| `uv run poe test:e2e`                 | HTTP tests only (`tests/e2e`, no DB or Redis needed)            |
+| `uv run poe lint` / `lint:fix`        | `ruff check`                                                    |
+| `uv run poe format` / `format:check`  | `ruff format`                                                   |
+| `uv run poe typecheck`                | `mypy --strict`                                                 |
+| `uv run poe check`                    | lint, format:check, typecheck and test, in order                |
+| `uv run poe db:up` / `db:down`        | Start / stop the Postgres and Redis containers                  |
+| `uv run poe db:migrate`               | `alembic upgrade head`                                          |
+| `uv run poe db:revision "add x"`      | `alembic revision --autogenerate -m "add x"`                    |
+| `uv run poe db:current` / `db:check`  | Current revision / fail if the models and migrations disagree   |
+| `uv run poe import:foundation <file>` | Load (or re-load) a USDA Foundation Foods JSON download         |
+
+Extra arguments go to the underlying tool, e.g. `uv run poe test -k search` or `uv run poe test tests/test_search.py`. You can also call the tools directly: `uv run pytest`, `uv run alembic …`. To run a task from the repo root, add `--directory backend`: `uv run --directory backend poe test`.
 
 ## Database migrations (Alembic)
 
@@ -156,10 +176,11 @@ The schema only changes through migrations in `backend/alembic/versions/`. The a
 
 ```sh
 # 1. change a model in backend/app/<feature>/models.py (new model modules go in app/db/models.py)
-npm run db:revision -- "add meal table"   # 2. autogenerate a revision
+# in backend/:
+uv run poe db:revision "add meal table"   # 2. autogenerate a revision
 #                                           3. read it and fix what autogenerate misses
-npm run db:migrate                         # 4. apply it
-npm run db:check                           # 5. confirm no drift is left
+uv run poe db:migrate                      # 4. apply it
+uv run poe db:check                        # 5. confirm no drift is left
 ```
 
 Autogenerate does not see extensions (`CREATE EXTENSION`), data migrations, some server defaults and renames (it emits drop + add). Every revision needs a working `downgrade()`. `tests/db/test_migrations.py` runs upgrade → check → downgrade → upgrade on a throwaway database.

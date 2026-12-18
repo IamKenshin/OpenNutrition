@@ -19,16 +19,23 @@ const GIT_SUBCOMMANDS = {
   'migration-guard': ['status', 'diff', 'log', 'show', 'ls-tree'],
 };
 
-const NPM_COMMANDS = {
+// Backend checks go through uv + poe (backend/pyproject.toml). `--locked` makes uv fail instead of
+// rewriting a stale backend/uv.lock, so these stay read-only.
+const POE = 'uv run --locked --directory backend poe';
+
+// Exact commands each profile may run, besides the git ones above.
+const EXACT_COMMANDS = {
   reviewer: [
     'npm run lint',
     'npm run typecheck',
     'npm run format:check',
-    'npm test',
-    'npm run test',
-    'npm run test:e2e',
+    `${POE} lint`,
+    `${POE} typecheck`,
+    `${POE} format:check`,
+    `${POE} test`,
+    `${POE} test:e2e`,
   ],
-  'migration-guard': ['npm run db:current', 'npm run db:check'],
+  'migration-guard': [`${POE} db:current`, `${POE} db:check`],
 };
 
 // The only characters a command may contain. This excludes every shell metacharacter that could
@@ -78,7 +85,7 @@ function isAllowed(profile, command) {
     );
   }
 
-  return NPM_COMMANDS[profile].includes(normalized);
+  return EXACT_COMMANDS[profile].includes(normalized);
 }
 
 async function main() {

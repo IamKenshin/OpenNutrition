@@ -16,51 +16,61 @@ The frontend is a single search page (`frontend/src/App.tsx`, built from compone
 
 ## Commands
 
-Run these from the repo root:
+The frontend and the backend have separate tooling. **Frontend: npm, from the repo root** (it is the only npm workspace):
 
 ```sh
-cp .env.example .env              # first time; one shared .env for compose + backend + Alembic + vite
-npm install                       # frontend and root tooling
-uv sync --directory backend       # backend virtualenv from uv.lock
-npm run db:up                     # Postgres 17 + Redis 8 in Docker, waits until healthy (db:down to stop)
-npm run db:migrate                # alembic upgrade head
-npm run dev                       # backend :3000 (python -m app --reload) + frontend :5173 (vite)
-npm run lint                      # ESLint (frontend) + ruff check (backend); lint:fix to autofix
-npm run format:check              # Prettier + ruff format --check; `npm run format` to write
-npm run typecheck                 # tsc (frontend) + mypy --strict (backend)
-npm test                          # whole backend pytest suite (tests/db skips without Postgres)
-npm run test:e2e                  # backend HTTP tests only (tests/e2e), no DB or Redis needed
-npm run build                     # frontend build (the backend has no build step)
+npm install                       # frontend and root tooling (ESLint, Prettier)
+npm run dev                       # vite :5173 (proxies /api to the backend)
+npm run lint                      # ESLint; lint:fix to autofix
+npm run format:check              # Prettier (also Markdown/JSON anywhere in the repo); `npm run format` to write
+npm run typecheck                 # tsc
+npm run build                     # frontend build
 ```
 
-The root scripts wrap `uv run --directory backend …`. Arguments after `--` go to the tool:
+**Backend: uv, from `backend/`.** Tasks are poethepoet tasks in `backend/pyproject.toml` (`[tool.poe.tasks]`); `uv run poe` lists them. Nothing backend-related goes through npm.
 
 ```sh
-npm test -- tests/test_search.py                 # one file
-npm test -- -k "database"                        # by test name
-cd backend && uv run pytest tests/db -x          # or call the tools directly inside backend/
+cp ../.env.example ../.env        # first time; one shared root .env for compose + backend + Alembic + vite
+uv sync                           # virtualenv from uv.lock
+uv run poe db:up                  # Postgres 17 + Redis 8 in Docker, waits until healthy (db:down to stop)
+uv run poe db:migrate             # alembic upgrade head
+uv run poe dev                    # API :3000 (python -m app --reload)
+uv run poe lint                   # ruff check; lint:fix to autofix
+uv run poe format:check           # ruff format --check; `uv run poe format` to write
+uv run poe typecheck              # mypy --strict
+uv run poe test                   # whole pytest suite (tests/db skips without Postgres)
+uv run poe test:e2e               # HTTP tests only (tests/e2e), no DB or Redis needed
+uv run poe check                  # lint, format:check, typecheck, test
+```
+
+Extra arguments go to the tool. From the repo root, use `uv run --directory backend poe <task>`.
+
+```sh
+uv run poe test tests/test_search.py           # one file
+uv run poe test -k "database"                  # by test name
+uv run pytest tests/db -x                      # or call the tools directly
 ```
 
 Migrations (Alembic, see "Database and migrations"):
 
 ```sh
-npm run db:revision -- "add meal table"   # alembic revision --autogenerate -m ...
-npm run db:migrate                        # alembic upgrade head
-npm run db:current                        # alembic current
-npm run db:check                          # alembic check: fails if models and migrations disagree
-cd backend && uv run alembic downgrade -1 # anything else: call alembic directly
+uv run poe db:revision "add meal table"   # alembic revision --autogenerate -m ...
+uv run poe db:migrate                     # alembic upgrade head
+uv run poe db:current                     # alembic current
+uv run poe db:check                       # alembic check: fails if models and migrations disagree
+uv run alembic downgrade -1               # anything else: call alembic directly
 ```
 
-Food data comes from the USDA FoodData Central **Foundation Foods** JSON download (`FoodData_Central_foundation_food_json_*.json`). Load it after migrating. It is safe to re-run with a newer release: foods are upserted by `fdc_id`, and their nutrients and portions are replaced. Relative paths resolve from where you ran npm.
+Food data comes from the USDA FoodData Central **Foundation Foods** JSON download (`FoodData_Central_foundation_food_json_*.json`). Load it after migrating. It is safe to re-run with a newer release: foods are upserted by `fdc_id`, and their nutrients and portions are replaced. Relative paths resolve from the folder you ran poe in.
 
 ```sh
-npm run import:foundation -- path/to/FoodData_Central_foundation_food_json_2026-10-29.json
+uv run poe import:foundation path/to/FoodData_Central_foundation_food_json_2026-10-29.json
 ```
 
 ## Environment gotchas
 
-- **Python 3.13**, pinned in `backend/.python-version`; uv fetches it if needed. Always go through `uv run` (or the npm scripts), never a system `python`/`pip`: dependencies live only in `backend/.venv`. Add dependencies with `uv add <pkg>` (or `uv add --dev`) in `backend/` so `uv.lock` stays in sync, and commit `uv.lock`.
-- **Node ≥ 20.19** is still required for the frontend and the root scripts (pinned in `.node-version`). This machine also has an old system Node 14 at `C:\Program Files\nodejs`. fnm only provides Node 26 in shells where `fnm env` has run. If you see `SyntaxError: Unexpected string` or npm 6-style `npm ERR! code ELIFECYCLE`, the wrong Node is active.
+- **Python 3.13**, pinned in `backend/.python-version`; uv fetches it if needed. Always go through `uv run` (or `uv run poe <task>`), never a system `python`/`pip`: dependencies live only in `backend/.venv`. Add dependencies with `uv add <pkg>` (or `uv add --dev`) in `backend/` so `uv.lock` stays in sync, and commit `uv.lock`.
+- **Node ≥ 20.19** is still required for the frontend (pinned in `.node-version`). This machine also has an old system Node 14 at `C:\Program Files\nodejs`. fnm only provides Node 26 in shells where `fnm env` has run. If you see `SyntaxError: Unexpected string` or npm 6-style `npm ERR! code ELIFECYCLE`, the wrong Node is active.
 - **TypeScript is pinned to `~6.0` on purpose** (frontend). Do not upgrade to TypeScript 7: typescript-eslint (`<6.1`) doesn't support it yet.
 - **Sync SQLAlchemy, not async.** Route handlers are plain `def`, which FastAPI runs in its thread pool. Don't make a handler `async def` while it uses the session or the Redis client: that would block the event loop.
 - **A `Result` is not a mapping.** `dict(session.execute(select(a, b)))` fails, because `Result` has `.keys()`; build the dict with a comprehension.
@@ -84,7 +94,7 @@ There is one `.env` at the repo root. Each consumer reads it differently:
 - `app/db/session.py`: `get_engine()` (cached, `pool_pre_ping`, 5 s connect timeout) and the `get_session` dependency: one `Session`, so one transaction, per request. It is never committed for you: read handlers just close it (rollback); a handler that writes calls `session.commit()`. At startup the lifespan waits for Postgres (10 tries, 3 s apart, then fails), so the app never listens without a database.
 - `app/db/base.py`: `Base` with a `MetaData` **naming convention** (`pk_<table>`, `fk_<table>_<col>_<referred>`, `uq_<table>_<col>`, `ck_<table>_<name>`, `ix_<col label>`). Don't name constraints by hand (except a `CheckConstraint`'s short `name=`, which the convention prefixes) and don't change the convention without a migration that renames everything.
 - Models: typed `Mapped[...]` classes in `app/<feature>/models.py`, attribute names equal column names. A new models module must be imported in `app/db/models.py`, or Alembic won't see it. USDA ids are `autoincrement=False`; amounts are `Double` (`double precision`), kept from the TypeORM schema.
-- **Every schema change needs an Alembic revision** (`npm run db:revision -- "<what>"`). Then read the generated file and fix what autogenerate misses: extensions (`pg_trgm` is created by hand in the initial revision), data migrations, renames (it emits drop + add), some server defaults. Write a real `downgrade()`. Generated files are run through ruff (see `alembic.ini` hooks). `alembic check` (`npm run db:check`) must report no drift. Never edit a revision that is already on `main`; add a new one.
+- **Every schema change needs an Alembic revision** (`uv run poe db:revision "<what>"`). Then read the generated file and fix what autogenerate misses: extensions (`pg_trgm` is created by hand in the initial revision), data migrations, renames (it emits drop + add), some server defaults. Write a real `downgrade()`. Generated files are run through ruff (see `alembic.ini` hooks). `alembic check` (`uv run poe db:check`) must report no drift. Never edit a revision that is already on `main`; add a new one.
 - Search SQL is raw `text()` in `app/foods/search.py`, with named binds and `CAST(:x AS type)` (not `$1`/`::`). The pg_trgm threshold is set with `set_config(..., true)`, so it only lasts for the current transaction: keep the threshold and the queries on one session.
 
 ### Redis
@@ -105,7 +115,7 @@ Nothing is cached today (the old `CacheModule` was registered but no route used 
 
 - **Unit tests** in `backend/tests/` (no services): pure logic, and services over fakes (`tests/fake_session.py` stands in for the `Session`).
 - **E2E tests** in `backend/tests/e2e/`: the real app from `create_app()` over HTTP with `TestClient`, with DB- and Redis-touching dependencies replaced through `app.dependency_overrides` (`get_session`, `get_indicators`). They must keep running without Postgres or Redis. Don't use `with TestClient(app)` there: that runs the lifespan, which waits for the database.
-- **Database tests** in `backend/tests/db/`: each run creates a throwaway database next to the configured one, migrates it with Alembic and drops it. They cover migrations (upgrade → check → downgrade → upgrade), the search ranking, food detail and the importer, using `tests/data/foundation_sample.json`. They skip when Postgres is unreachable, so run them with `npm run db:up` before trusting a green suite after touching SQL, models or migrations.
+- **Database tests** in `backend/tests/db/`: each run creates a throwaway database next to the configured one, migrates it with Alembic and drops it. They cover migrations (upgrade → check → downgrade → upgrade), the search ranking, food detail and the importer, using `tests/data/foundation_sample.json`. They skip when Postgres is unreachable, so run them with `uv run poe db:up` before trusting a green suite after touching SQL, models or migrations.
 - pytest treats warnings as errors.
 
 ### Frontend components and styles

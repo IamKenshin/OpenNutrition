@@ -80,4 +80,4 @@ def test_format_summary_matches_the_old_report() -> None:
 
 def test_cli_prints_usage_and_fails_without_a_file(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 1
-    assert "Usage: npm run import:foundation" in capsys.readouterr().err
+    assert "Usage: uv run poe import:foundation" in capsys.readouterr().err

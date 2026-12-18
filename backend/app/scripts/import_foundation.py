@@ -2,8 +2,8 @@
 
     uv run python -m app.scripts.import_foundation <FoodData_Central_foundation_food_json_*.json>
 
-From the repo root: npm run import:foundation -- <file>. Relative paths are resolved from where
-npm was invoked (INIT_CWD), else from the current directory.
+Or, from backend/: uv run poe import:foundation <file>. Relative paths are resolved from where
+poe was invoked (POE_PWD), else from the current directory.
 """
 
 import json
@@ -36,9 +36,9 @@ def format_summary(summary: ImportSummary) -> tuple[list[str], list[str]]:
 
 def main(argv: list[str]) -> int:
     if len(argv) < 1:
-        print("Usage: npm run import:foundation -- <foundation-food.json>", file=sys.stderr)
+        print("Usage: uv run poe import:foundation <foundation-food.json>", file=sys.stderr)
         return 1
-    path = Path(os.environ.get("INIT_CWD", Path.cwd())) / argv[0]
+    path = Path(os.environ.get("POE_PWD", Path.cwd())) / argv[0]
     with path.open(encoding="utf-8") as f:
         data = json.load(f)
 
