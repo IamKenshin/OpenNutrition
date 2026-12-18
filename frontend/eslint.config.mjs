@@ -38,24 +38,9 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
 
-  // Backend (NestJS / Node)
+  // React / browser
   {
-    files: ['backend/**/*.ts'],
-    languageOptions: { globals: { ...globals.node } },
-  },
-  {
-    files: ['backend/**/*.spec.ts', 'backend/**/*.e2e-spec.ts'],
-    languageOptions: { globals: { ...globals.jest } },
-    rules: {
-      // Jest asymmetric matchers (expect.any etc.) are typed as `any`
-      '@typescript-eslint/no-unsafe-assignment': 'off',
-      '@typescript-eslint/unbound-method': 'off',
-    },
-  },
-
-  // Frontend (React / browser)
-  {
-    files: ['frontend/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
@@ -67,7 +52,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['frontend/vite.config.ts'],
+    files: ['vite.config.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
 

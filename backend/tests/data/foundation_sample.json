@@ -1,0 +1,604 @@
+{
+  "FoundationFoods": [
+    {
+      "fdcId": 330458,
+      "description": "Oil, coconut",
+      "foodCategory": {
+        "description": "Fats and Oils",
+        "code": "0400"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1004,
+            "name": "Total lipid (fat)",
+            "unitName": "g",
+            "rank": 800,
+            "number": "204"
+          },
+          "amount": 99.1
+        },
+        {
+          "nutrient": {
+            "id": 1062,
+            "name": "Energy",
+            "unitName": "kJ",
+            "rank": 400,
+            "number": "268"
+          },
+          "amount": 3480
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "name": "Energy",
+            "unitName": "kcal",
+            "rank": 300,
+            "number": "208"
+          },
+          "amount": 833,
+          "foodNutrientDerivation": {
+            "code": "NC"
+          }
+        },
+        {
+          "nutrient": {
+            "id": 1085,
+            "name": "Total fat (NLEA)",
+            "unitName": "g",
+            "rank": 900
+          },
+          "amount": 99
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 119748,
+          "amount": 1,
+          "measureUnit": {
+            "id": 1001,
+            "name": "tablespoon",
+            "abbreviation": "tbsp"
+          },
+          "modifier": "liquid oil",
+          "gramWeight": 11.6,
+          "sequenceNumber": 1,
+          "minYearAcquired": 2014
+        },
+        {
+          "id": 2,
+          "value": 1,
+          "measureUnit": {
+            "id": 9999,
+            "name": "undetermined"
+          },
+          "portionDescription": "shredded",
+          "gramWeight": 5
+        }
+      ],
+      "ndbNumber": 4047,
+      "nutrientConversionFactors": [
+        {
+          "type": ".ProteinConversionFactor",
+          "value": 6.25
+        },
+        {
+          "type": ".CalorieConversionFactor",
+          "proteinValue": 3.47,
+          "fatValue": 8.37,
+          "carbohydrateValue": 4.07
+        }
+      ]
+    },
+    {
+      "fdcId": 330137,
+      "description": "Yogurt, Greek, plain, nonfat",
+      "foodCategory": {
+        "description": "Dairy and Egg Products"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "name": "Protein",
+            "unitName": "g",
+            "rank": 600,
+            "number": "203"
+          },
+          "amount": 10.3,
+          "min": 9.270000000000001,
+          "max": 11.330000000000002,
+          "median": 10.3,
+          "dataPoints": 4,
+          "foodNutrientDerivation": {
+            "code": "A"
+          }
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "name": "Total lipid (fat)",
+            "unitName": "g",
+            "rank": 800,
+            "number": "204"
+          },
+          "amount": 0.37
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "name": "Carbohydrate, by difference",
+            "unitName": "g",
+            "rank": 1110,
+            "number": "205"
+          },
+          "amount": 3.64
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "name": "Energy",
+            "unitName": "kcal",
+            "rank": 300,
+            "number": "208"
+          },
+          "amount": 61,
+          "foodNutrientDerivation": {
+            "code": "NC"
+          }
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 119735,
+          "amount": 1,
+          "measureUnit": {
+            "id": 1023,
+            "name": "container",
+            "abbreviation": "container"
+          },
+          "gramWeight": 156,
+          "sequenceNumber": 1
+        }
+      ],
+      "ndbNumber": "1256"
+    },
+    {
+      "fdcId": 2346411,
+      "description": "Grapes, red, seedless, raw",
+      "foodCategory": {
+        "description": "Fruits and Fruit Juices"
+      },
+      "publicationDate": "2023-04-20",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "name": "Protein",
+            "unitName": "g",
+            "rank": 600,
+            "number": "203"
+          },
+          "amount": 0.91,
+          "min": 0.8190000000000001,
+          "max": 1.0010000000000001,
+          "median": 0.91,
+          "dataPoints": 4,
+          "foodNutrientDerivation": {
+            "code": "A"
+          }
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "name": "Total lipid (fat)",
+            "unitName": "g",
+            "rank": 800,
+            "number": "204"
+          },
+          "amount": 0.16
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "name": "Carbohydrate, by difference",
+            "unitName": "g",
+            "rank": 1110,
+            "number": "205"
+          },
+          "amount": 20.2
+        },
+        {
+          "nutrient": {
+            "id": 2048,
+            "name": "Energy (Atwater Specific Factors)",
+            "unitName": "kcal",
+            "rank": 280,
+            "number": "958"
+          },
+          "amount": 80.5
+        },
+        {
+          "nutrient": {
+            "id": 2047,
+            "name": "Energy (Atwater General Factors)",
+            "unitName": "kcal",
+            "rank": 290,
+            "number": "957"
+          },
+          "amount": 81.8
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 300001,
+          "amount": 1,
+          "measureUnit": {
+            "id": 1000,
+            "name": "cup",
+            "abbreviation": "cup"
+          },
+          "gramWeight": 151
+        }
+      ]
+    },
+    {
+      "fdcId": 2346412,
+      "description": "Grape juice, purple, with added vitamin C",
+      "foodCategory": {
+        "description": "Fruits and Fruit Juices"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 2047,
+            "name": "Energy (Atwater General Factors)",
+            "unitName": "kcal",
+            "rank": 290,
+            "number": "957"
+          },
+          "amount": 60.2
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "name": "Carbohydrate, by difference",
+            "unitName": "g",
+            "rank": 1110,
+            "number": "205"
+          },
+          "amount": 15
+        }
+      ],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346413,
+      "description": "Grapes, green, seedless, raw",
+      "foodCategory": {
+        "description": "Fruits and Fruit Juices"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 2048,
+            "name": "Energy (Atwater Specific Factors)",
+            "unitName": "kcal",
+            "rank": 280,
+            "number": "958"
+          },
+          "amount": 78
+        },
+        {
+          "nutrient": {
+            "id": 2047,
+            "name": "Energy (Atwater General Factors)",
+            "unitName": "kcal",
+            "rank": 290,
+            "number": "957"
+          },
+          "amount": 80
+        }
+      ],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346414,
+      "description": "Nuts, almonds, whole, raw",
+      "foodCategory": {
+        "description": "Nut and Seed Products"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "name": "Protein",
+            "unitName": "g",
+            "rank": 600,
+            "number": "203"
+          },
+          "amount": 21,
+          "min": 18.900000000000002,
+          "max": 23.1,
+          "median": 21,
+          "dataPoints": 4,
+          "foodNutrientDerivation": {
+            "code": "A"
+          }
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "name": "Total lipid (fat)",
+            "unitName": "g",
+            "rank": 800,
+            "number": "204"
+          },
+          "amount": 51
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "name": "Carbohydrate, by difference",
+            "unitName": "g",
+            "rank": 1110,
+            "number": "205"
+          },
+          "amount": 20
+        },
+        {
+          "nutrient": {
+            "id": 2048,
+            "name": "Energy (Atwater Specific Factors)",
+            "unitName": "kcal",
+            "rank": 280,
+            "number": "958"
+          },
+          "amount": 620
+        }
+      ],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346415,
+      "description": "Nuts, almond butter, creamy",
+      "foodCategory": {
+        "description": "Nut and Seed Products"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 2048,
+            "name": "Energy (Atwater Specific Factors)",
+            "unitName": "kcal",
+            "rank": 280,
+            "number": "958"
+          },
+          "amount": 640
+        }
+      ],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346416,
+      "description": "Fish, salmon, Atlantic, farm raised, raw",
+      "foodCategory": {
+        "description": "Finfish and Shellfish Products"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "name": "Protein",
+            "unitName": "g",
+            "rank": 600,
+            "number": "203"
+          },
+          "amount": 20,
+          "min": 18.0,
+          "max": 22.0,
+          "median": 20,
+          "dataPoints": 4,
+          "foodNutrientDerivation": {
+            "code": "A"
+          }
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "name": "Total lipid (fat)",
+            "unitName": "g",
+            "rank": 800,
+            "number": "204"
+          },
+          "amount": 13
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "name": "Energy",
+            "unitName": "kcal",
+            "rank": 300,
+            "number": "208"
+          },
+          "amount": 208,
+          "foodNutrientDerivation": {
+            "code": "NC"
+          }
+        }
+      ],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346417,
+      "description": "Salt, table, iodized",
+      "foodCategory": {
+        "description": "Spices and Herbs"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346418,
+      "description": "Tomatoes, grape, raw",
+      "foodCategory": {
+        "description": "Vegetables and Vegetable Products"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 2048,
+            "name": "Energy (Atwater Specific Factors)",
+            "unitName": "kcal",
+            "rank": 280,
+            "number": "958"
+          },
+          "amount": 27
+        }
+      ],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346419,
+      "description": "Flour, almond",
+      "foodCategory": {
+        "description": "Nut and Seed Products"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 2048,
+            "name": "Energy (Atwater Specific Factors)",
+            "unitName": "kcal",
+            "rank": 280,
+            "number": "958"
+          },
+          "amount": 590
+        }
+      ],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346420,
+      "description": "Sweet potatoes, orange flesh, without skin, raw",
+      "foodCategory": {
+        "description": "Vegetables and Vegetable Products"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1050,
+            "name": "Carbohydrate, by summation",
+            "unitName": "g",
+            "rank": 1120
+          },
+          "amount": 17
+        },
+        {
+          "nutrient": {
+            "id": 2048,
+            "name": "Energy (Atwater Specific Factors)",
+            "unitName": "kcal",
+            "rank": 280,
+            "number": "958"
+          },
+          "amount": 77.4
+        },
+        {
+          "nutrient": {
+            "id": 2047,
+            "name": "Energy (Atwater General Factors)",
+            "unitName": "kcal",
+            "rank": 290,
+            "number": "957"
+          },
+          "amount": 85.6
+        }
+      ],
+      "foodPortions": []
+    },
+    {
+      "fdcId": 2346421,
+      "description": "Bad portions food",
+      "foodCategory": {
+        "description": "Vegetables and Vegetable Products"
+      },
+      "publicationDate": "4/1/2019",
+      "isHistoricalReference": false,
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1104,
+            "name": "Vitamin A",
+            "unitName": "IU",
+            "rank": 9000
+          },
+          "amount": null
+        },
+        {
+          "nutrient": {
+            "id": 1003,
+            "name": "Protein",
+            "unitName": "g",
+            "rank": 600,
+            "number": "203"
+          },
+          "amount": 1,
+          "min": 0.9,
+          "max": 1.1,
+          "median": 1,
+          "dataPoints": 4,
+          "foodNutrientDerivation": {
+            "code": "A"
+          }
+        },
+        {
+          "nutrient": {
+            "id": 1003,
+            "name": "Protein",
+            "unitName": "g",
+            "rank": 600,
+            "number": "203"
+          },
+          "amount": 2,
+          "min": 1.8,
+          "max": 2.2,
+          "median": 2,
+          "dataPoints": 4,
+          "foodNutrientDerivation": {
+            "code": "A"
+          }
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 5,
+          "gramWeight": 0
+        }
+      ]
+    }
+  ]
+}

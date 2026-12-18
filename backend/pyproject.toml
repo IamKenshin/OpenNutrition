@@ -1,0 +1,76 @@
+[project]
+name = "opennutrition-backend"
+version = "0.1.0"
+description = "OpenNutrition API (FastAPI)"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20",
+    "fastapi[standard]>=0.168",
+    "psycopg[binary]>=3.3",
+    "pydantic-settings>=2.16",
+    "redis>=8",
+    "sqlalchemy>=2.1,<3",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29",
+    "mypy>=2.5",
+    "poethepoet>=0.49.0",
+    "pytest>=9.2",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+# An application, not a library: nothing to build or install, `app` is imported from backend/.
+package = false
+
+# Backend tasks, the Python counterpart of npm scripts: `uv run poe <task> [args]` from backend/.
+# Extra arguments go to the underlying tool, e.g. `uv run poe test -k search`.
+[tool.poe.tasks]
+dev = { cmd = "python -m app --reload", help = "API on PORT (default 3000), restarts on code changes" }
+start = { cmd = "python -m app", help = "API on PORT, no reload" }
+test = { cmd = "pytest", help = "Whole pytest suite (tests/db skips without Postgres)" }
+"test:e2e" = { cmd = "pytest tests/e2e", help = "HTTP tests only: no Postgres or Redis needed" }
+lint = { cmd = "ruff check .", help = "Lint" }
+"lint:fix" = { cmd = "ruff check --fix .", help = "Lint and apply safe fixes" }
+format = { cmd = "ruff format .", help = "Format" }
+"format:check" = { cmd = "ruff format --check .", help = "Fail on unformatted files" }
+typecheck = { cmd = "mypy", help = "mypy --strict over app, tests and alembic" }
+check = { sequence = ["lint", "format:check", "typecheck", "test"], help = "Everything CI-like, in order" }
+"db:up" = { cmd = "docker compose -f ../docker-compose.yml up -d --wait postgres redis", help = "Start Postgres + Redis, wait until healthy" }
+"db:down" = { cmd = "docker compose -f ../docker-compose.yml down", help = "Stop the containers (add -v to delete the data)" }
+"db:migrate" = { cmd = "alembic upgrade head", help = "Apply all migrations" }
+"db:revision" = { cmd = "alembic revision --autogenerate -m", help = "New migration: db:revision \"add meal table\"" }
+"db:current" = { cmd = "alembic current", help = "Revision the database is at" }
+"db:check" = { cmd = "alembic check", help = "Fail if the models and the migrations disagree" }
+"import:foundation" = { cmd = "python -m app.scripts.import_foundation", help = "Load a USDA Foundation Foods JSON download" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "RUF", "PTH", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# The archived Node backend is reference material only.
+"DEPRECATED".msg = "DEPRECATED/ is a frozen archive: nothing may import from it."
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+plugins = ["pydantic.mypy"]
+files = ["app", "tests", "alembic"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
+filterwarnings = ["error"]
+markers = ["db: needs a reachable Postgres; skipped when none is available"]
