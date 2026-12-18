@@ -124,10 +124,6 @@ TypeScript types CSS Module classes as plain strings, so a misspelled `styles.x`
 
 ### Frontend ↔ backend
 
-The backend has no global route prefix and no CORS setup. In dev, the frontend calls `/api/*`. Vite proxies that to `VITE_API_PROXY_TARGET` (default `http://localhost:3000`) and strips `/api`, so `/api/health` reaches `GET /health`.
-
-### Frontend ↔ backend
-
 In dev, the frontend calls `/api/*`. Vite proxies that to `VITE_API_PROXY_TARGET` (default `http://localhost:3000`) and strips `/api`, so `/api/health` reaches `GET /health`. The backend listens on `PORT` (default 3000) on all interfaces. Keep routes, status codes and response shapes stable: `frontend/src/api.ts` depends on them.
 
 ### Lint, format and types
