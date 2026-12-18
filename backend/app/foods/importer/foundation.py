@@ -54,9 +54,13 @@ def import_foundation_foods(session: Session, data: Any) -> ImportSummary:
         upsert(session, MeasureUnit, measure_units, ["id"])
         upsert_categories(session, categories)
 
-        category_ids = dict(
-            session.execute(select(FoodCategory.description, FoodCategory.id)).tuples().all()
-        )
+        # Not dict(result): a Result has .keys(), so dict() would treat it as a mapping.
+        category_ids = {  # noqa: C416
+            description: category_id
+            for description, category_id in session.execute(
+                select(FoodCategory.description, FoodCategory.id)
+            )
+        }
         foods: list[Row] = []
         for m in mapped:
             row = {
