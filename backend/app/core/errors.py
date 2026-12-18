@@ -54,9 +54,9 @@ async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse(
             error_body(404, f"Cannot {request.method} {request.url.path}"), status_code=404
         )
-    return JSONResponse(
-        error_body(status, str(exc.detail)), status_code=status, headers=exc.headers
-    )
+    detail = exc.detail
+    message = detail if isinstance(detail, list) else str(detail)
+    return JSONResponse(error_body(status, message), status_code=status, headers=exc.headers)
 
 
 async def _validation_exception(_request: Request, exc: Exception) -> JSONResponse:
