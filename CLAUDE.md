@@ -4,62 +4,68 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Personal nutrition tracking app. It is an npm-workspaces monorepo with two packages: `backend/` (NestJS API) and `frontend/` (React SPA). Food data is the USDA Foundation Foods dataset (see the import command below). Endpoints so far:
+Personal nutrition tracking app: a Python **FastAPI** backend in `backend/` (a uv project, not an npm workspace) and a React SPA in `frontend/` (the only npm workspace). Food data is the USDA Foundation Foods dataset (see the import command below). Endpoints so far:
 
-- `GET /health`
-- `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos). Ranking puts the whole, raw food first: foods whose name (the first comma part of the USDA description, or the second after a group word like "Nuts") matches the query after English stemming, then fewer processing words (juice, canned, flour…), then "raw"/"fresh"/"whole". The rules and word lists are in `backend/src/foods/food-search.ts`. Each match includes `energyKcal`.
-- `GET /foods/:fdcId`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolveEnergyKcal` in `backend/src/foods/energy.ts` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists), and `macros` (protein, carbs, fat in g) resolved by `resolveMacros` in `backend/src/foods/macros.ts`.
+- `GET /health`: checks Postgres and, when `REDIS_URL` is set, Redis. Body in the old @nestjs/terminus shape `{status, info, error, details}`; 200 when all are up, 503 otherwise.
+- `GET /foods?q=…&limit=20&offset=0`: fuzzy search by description (pg_trgm word similarity, tolerates typos). Ranking puts the whole, raw food first: foods whose name (the first comma part of the USDA description, or the second after a group word like "Nuts") matches the query after English stemming, then fewer processing words (juice, canned, flour…), then "raw"/"fresh"/"whole". The rules and word lists are in `backend/app/foods/search.py`. Each match includes `energyKcal`.
+- `GET /foods/{fdcId}`: one food with all nutrients (per 100 g), portions, and calories resolved by `resolve_energy_kcal` in `backend/app/foods/energy.py` (USDA nutrient 1008, then 2048, then 2047; `null` when none exists), and `macros` (protein, carbs, fat in g) resolved by `resolve_macros` in `backend/app/foods/macros.py`.
 
 The frontend is a single search page (`frontend/src/App.tsx`, built from components; see "Frontend components and styles"): it shows the top 4 search matches as cards with calories and macros per 100 g (one search request, then the detail endpoint for each match in parallel).
+
+**`DEPRECATED/` is off-limits.** It holds the archived NestJS backend (`DEPRECATED/backend/node`, last working state at the `node-final` tag). Read it only to check old behavior. Never edit it, import from it, run it, or try to make it runnable. Lint and format ignore it; ruff bans imports from it.
 
 ## Commands
 
 Run these from the repo root:
 
 ```sh
-cp .env.example .env        # first time; one shared .env for compose + backend + vite
-npm install
-npm run db:up               # Postgres 17 + Redis 8 in Docker, waits until healthy (db:down to stop)
-npm run dev                 # backend :3000 (nest --watch) + frontend :5173 (vite), via concurrently
-npm run lint                # ESLint over the whole repo (type-aware); lint:fix to autofix
-npm run format:check        # Prettier; `npm run format` to write
-npm run typecheck           # tsc --noEmit in both workspaces
-npm test                    # backend unit tests (src/**/*.spec.ts)
-npm run test:e2e            # backend e2e tests (test/**/*.e2e-spec.ts), no DB required
-npm run build
+cp .env.example .env              # first time; one shared .env for compose + backend + Alembic + vite
+npm install                       # frontend and root tooling
+uv sync --directory backend       # backend virtualenv from uv.lock
+npm run db:up                     # Postgres 17 + Redis 8 in Docker, waits until healthy (db:down to stop)
+npm run db:migrate                # alembic upgrade head
+npm run dev                       # backend :3000 (python -m app --reload) + frontend :5173 (vite)
+npm run lint                      # ESLint (frontend) + ruff check (backend); lint:fix to autofix
+npm run format:check              # Prettier + ruff format --check; `npm run format` to write
+npm run typecheck                 # tsc (frontend) + mypy --strict (backend)
+npm test                          # whole backend pytest suite (tests/db skips without Postgres)
+npm run test:e2e                  # backend HTTP tests only (tests/e2e), no DB or Redis needed
+npm run build                     # frontend build (the backend has no build step)
 ```
 
-Running a single test. Pass Jest arguments to the **workspace** script. The root `test:e2e` wrapper does not forward Jest flags such as `-t`.
+The root scripts wrap `uv run --directory backend …`. Arguments after `--` go to the tool:
 
 ```sh
-npm test -w backend -- src/health/health.controller.spec.ts   # one file
-npm test -w backend -- -t "database ping"                     # by test name
-npm run test:e2e -w backend -- -t "503"
+npm test -- tests/test_search.py                 # one file
+npm test -- -k "database"                        # by test name
+cd backend && uv run pytest tests/db -x          # or call the tools directly inside backend/
 ```
 
-Migrations use the TypeORM CLI through `backend/src/data-source.ts`. `synchronize` is always off, so every schema change needs a migration:
+Migrations (Alembic, see "Database and migrations"):
 
 ```sh
-npm run migration:generate -w backend -- src/migrations/<Name>
-npm run migration:run -w backend      # also: migration:revert, migration:show
+npm run db:revision -- "add meal table"   # alembic revision --autogenerate -m ...
+npm run db:migrate                        # alembic upgrade head
+npm run db:current                        # alembic current
+npm run db:check                          # alembic check: fails if models and migrations disagree
+cd backend && uv run alembic downgrade -1 # anything else: call alembic directly
 ```
 
-Food data comes from the USDA FoodData Central **Foundation Foods** JSON download (`FoodData_Central_foundation_food_json_*.json`). Load it after migrating. It is safe to re-run with a newer release: foods are upserted by `fdc_id`, and their nutrients and portions are replaced.
+Food data comes from the USDA FoodData Central **Foundation Foods** JSON download (`FoodData_Central_foundation_food_json_*.json`). Load it after migrating. It is safe to re-run with a newer release: foods are upserted by `fdc_id`, and their nutrients and portions are replaced. Relative paths resolve from where you ran npm.
 
 ```sh
-npm run import:foundation -w backend -- path/to/FoodData_Central_foundation_food_json_2026-10-29.json
+npm run import:foundation -- path/to/FoodData_Central_foundation_food_json_2026-10-29.json
 ```
 
 ## Environment gotchas
 
-- **Node ≥ 20.19 is required** (developed on Node 26, pinned in `.node-version`). This machine also has an old system Node 14 at `C:\Program Files\nodejs`. fnm only provides Node 26 in shells where `fnm env` has run. If you see `SyntaxError: Unexpected string` or npm 6-style `npm ERR! code ELIFECYCLE`, the wrong Node is active. `.npmrc` sets `engine-strict=true`, so `npm install` fails fast on an unsupported Node.
-- **TypeScript is pinned to `~6.0` on purpose.** Do not upgrade to TypeScript 7: typescript-eslint (`<6.1`) and ts-jest (`<7`) don't support it yet. TS 6 requires an explicit `rootDir` when `outDir` is set, and deprecates `baseUrl`.
-- **NestJS 12 packages are ESM-only, while the backend compiles to CommonJS** (`module: nodenext`, no `"type": "module"`). As a result:
-  - Jest must run under `node --experimental-vm-modules` through `backend/scripts/jest.mjs`. Always use the npm scripts. Bare `jest` / `npx jest` fails with "Must use import to load ES Module". The launcher resolves `jest` by module name because workspaces hoist it to the root `node_modules`.
-  - Keep relative imports extensionless in backend code (CJS-style). The frontend is a native ESM package (`"type": "module"`).
-  - ESM/CJS dual packages such as `keyv` load a _different copy_ depending on how they're imported. `@nestjs/cache-manager` imports `keyv` as ESM, so `app.module.ts` loads it with `await import('keyv')`. A static import would load the CJS build, and TypeScript would reject it as "`Keyv<any>` is not assignable to `Keyv<any>`".
-- **Cache TTLs are milliseconds** (cache-manager v7), both `CACHE_TTL_MS` and the `ttl` argument of `cache.set(key, value, ttl)`.
-- **Terminus 12 API:** `HealthCheckError` no longer exists. A health indicator reports failure by _resolving_ `{ <key>: { status: 'down' } }`, not by throwing. Tests mock it that way (see `backend/test/health.e2e-spec.ts`).
+- **Python 3.13**, pinned in `backend/.python-version`; uv fetches it if needed. Always go through `uv run` (or the npm scripts), never a system `python`/`pip`: dependencies live only in `backend/.venv`. Add dependencies with `uv add <pkg>` (or `uv add --dev`) in `backend/` so `uv.lock` stays in sync, and commit `uv.lock`.
+- **Node ≥ 20.19** is still required for the frontend and the root scripts (pinned in `.node-version`). This machine also has an old system Node 14 at `C:\Program Files\nodejs`. fnm only provides Node 26 in shells where `fnm env` has run. If you see `SyntaxError: Unexpected string` or npm 6-style `npm ERR! code ELIFECYCLE`, the wrong Node is active.
+- **TypeScript is pinned to `~6.0` on purpose** (frontend). Do not upgrade to TypeScript 7: typescript-eslint (`<6.1`) doesn't support it yet.
+- **Sync SQLAlchemy, not async.** Route handlers are plain `def`, which FastAPI runs in its thread pool. Don't make a handler `async def` while it uses the session or the Redis client: that would block the event loop.
+- **A `Result` is not a mapping.** `dict(session.execute(select(a, b)))` fails, because `Result` has `.keys()`; build the dict with a comprehension.
+- **`import` is a keyword**, so the importer package is `app/foods/importer/`, not `import/`.
+- **Cache TTLs are milliseconds** (`CACHE_TTL_MS`), as before: pass them to Redis as `px=`, not `ex=`.
 
 ## Architecture
 
@@ -68,40 +74,39 @@ npm run import:foundation -w backend -- path/to/FoodData_Central_foundation_food
 There is one `.env` at the repo root. Each consumer reads it differently:
 
 - `docker-compose.yml` reads `POSTGRES_*` and `REDIS_PORT`.
-- The backend's `ConfigModule` (`backend/src/app.module.ts`) loads `.env` from both `cwd` and `cwd/..`, so it works whether started from `backend/` (npm workspace) or from the root.
-- `data-source.ts` loads the same paths with `dotenv`, for the TypeORM CLI, which runs outside Nest.
+- The backend reads it only through `Settings` in `backend/app/core/config.py` (pydantic-settings, absolute path to the root `.env`, so the working directory doesn't matter; real environment variables win). Use `get_settings()`; never read `os.environ` for config elsewhere. The app, Alembic (`alembic/env.py`) and the import script all build their DB URL from `Settings.database_url`.
 - Vite (`frontend/vite.config.ts`) sets `envDir` to the repo root. Only `VITE_*` variables reach the browser.
 
-### Database config is defined once
+`Settings` keeps the old parsing rules: `DB_LOGGING` is on only for `"true"`, a blank `REDIS_URL` disables Redis, an invalid or non-positive `CACHE_TTL_MS` falls back to 60000, a blank `CACHE_NAMESPACE` to `nutrition`.
 
-`backend/src/config/database.config.ts` exports `buildDatabaseOptions(envReader)`. Two places use it:
+### Database and migrations
 
-- the Nest app (`TypeOrmModule.forRootAsync` with `ConfigService`, plus `autoLoadEntities: true`);
-- the CLI `DataSource` (`process.env`, entities found by the `**/*.entity.{ts,js}` glob).
+- `app/db/session.py`: `get_engine()` (cached, `pool_pre_ping`, 5 s connect timeout) and the `get_session` dependency: one `Session`, so one transaction, per request. It is never committed for you: read handlers just close it (rollback); a handler that writes calls `session.commit()`. At startup the lifespan waits for Postgres (10 tries, 3 s apart, then fails), so the app never listens without a database.
+- `app/db/base.py`: `Base` with a `MetaData` **naming convention** (`pk_<table>`, `fk_<table>_<col>_<referred>`, `uq_<table>_<col>`, `ck_<table>_<name>`, `ix_<col label>`). Don't name constraints by hand (except a `CheckConstraint`'s short `name=`, which the convention prefixes) and don't change the convention without a migration that renames everything.
+- Models: typed `Mapped[...]` classes in `app/<feature>/models.py`, attribute names equal column names. A new models module must be imported in `app/db/models.py`, or Alembic won't see it. USDA ids are `autoincrement=False`; amounts are `Double` (`double precision`), kept from the TypeORM schema.
+- **Every schema change needs an Alembic revision** (`npm run db:revision -- "<what>"`). Then read the generated file and fix what autogenerate misses: extensions (`pg_trgm` is created by hand in the initial revision), data migrations, renames (it emits drop + add), some server defaults. Write a real `downgrade()`. Generated files are run through ruff (see `alembic.ini` hooks). `alembic check` (`npm run db:check`) must report no drift. Never edit a revision that is already on `main`; add a new one.
+- Search SQL is raw `text()` in `app/foods/search.py`, with named binds and `CAST(:x AS type)` (not `$1`/`::`). The pg_trgm threshold is set with `set_config(..., true)`, so it only lasts for the current transaction: keep the threshold and the queries on one session.
 
-Change connection settings in that function, not in either consumer. New entities register through `TypeOrmModule.forFeature([...])` in their feature module. The CLI finds them by the `*.entity.ts` filename convention, so keep that suffix.
+### Redis
 
-### Cache and Redis
+`app/redis/client.py` owns the one shared client: `connect_redis()` runs in the lifespan (waits and retries while Redis is down, like Postgres), and the client lives on `app.state.redis`. Inject it with `Depends(get_redis)`, typed `Redis | None`. It is `None` when `REDIS_URL` is unset or blank, and code must handle that (fallback or clear failure). Never create a second client. redis-py reconnects on the next command after an outage; commands time out after 5 s.
 
-`backend/src/config/redis.config.ts` exports `buildRedisOptions(envReader)`, the only place that reads `REDIS_URL`, `CACHE_TTL_MS` and `CACHE_NAMESPACE`. Change Redis settings there.
+Nothing is cached today (the old `CacheModule` was registered but no route used it). When adding a cache, use the shared client, key it `<CACHE_NAMESPACE>::<key>`, and pass `CACHE_TTL_MS` as `px=`. Don't build a general cache framework ahead of a real use.
 
-There is one Redis connection, with two ways in:
+### Request pipeline and errors
 
-- **`CACHE_MANAGER`** (`@nestjs/cache-manager`, registered globally in `app.module.ts`) is for get/set/del with a TTL, and `@UseInterceptors(CacheInterceptor)` caches GET responses. Prefer it for plain caching. Keys are stored as `<CACHE_NAMESPACE>::<key>`.
-- **`REDIS_CLIENT`** (`backend/src/redis/redis.module.ts`, a `@Global()` module) is the raw `@redis/client` client, for anything beyond a cache: counters, hashes, sorted sets, pub/sub, locks. Inject it with `@Inject(REDIS_CLIENT)` and type it as `RedisClient | null` (both from `redis/redis.client.ts`). The cache store is built on this same client.
-
-**In-memory fallback:** when `REDIS_URL` is unset or blank, `REDIS_CLIENT` is `null`, `CACHE_MANAGER` uses an in-process memory store, and `GET /health` skips the Redis check. Code that injects `REDIS_CLIENT` must handle `null`, either with a fallback or by failing clearly. Never assume it's set.
-
-**Connection lifecycle:** if Redis is down at startup, `RedisModule` waits and retries, so the app does not listen until Redis is reachable (the same as Postgres). After a dropped connection the client reconnects by itself, and `RedisModule` logs one error per outage plus `Reconnected`. `RedisHealthIndicator` reports `down` without sending a command while the client isn't ready, because commands sent while disconnected wait in the client's offline queue instead of failing.
-
-### Backend request pipeline
-
-`main.ts` installs a global `ValidationPipe({ whitelist, forbidNonWhitelisted, transform })`. Request DTOs should be classes decorated with class-validator. Unknown properties are rejected with 400, not silently stripped. If the database is unreachable at startup, `TypeOrmModule` retries the connection and the app does not listen until it connects.
+- Routers: one `APIRouter` per feature (`app/<feature>/router.py`), registered in `create_app()` in `app/main.py`. No route prefix, no CORS, no OpenAPI/docs routes (the frontend reaches the API through Vite's `/api` proxy).
+- Request validation: Pydantic models with `extra="forbid"` (unknown query params are a 400, as before). For query strings use `Annotated[Model, Query()]`.
+- Error bodies keep the old NestJS shape, set up in `app/core/errors.py`: `{"statusCode", "message", "error"}`. Validation errors are **400** (not FastAPI's 422) with `message` as a list of class-validator style strings; unknown routes and wrong methods are 404 `Cannot GET /path`. Raise `HTTPException(status, "message")` from routers; services raise domain errors (e.g. `FoodNotFoundError`) that the router translates.
+- Responses: Pydantic models with camelCase aliases (`CamelModel` in `app/foods/schemas.py`); Python attributes stay snake_case.
+- Health checks (`app/health/service.py`) never raise: each `Indicator` runs with a 1 s timeout and a failure is reported as `{"status": "down", "message": ...}`.
 
 ### Testing strategy
 
-- **Unit specs** live next to their source (`src/**/*.spec.ts`; Jest `rootDir` is `src`, configured in `backend/package.json`) and replace collaborators with `Test.createTestingModule` plus `useValue` mocks.
-- **E2E specs** (`backend/test/`) boot real Nest modules over HTTP with supertest. They import the _feature_ module (for example `HealthModule`), not `AppModule`, and override DB- and Redis-touching providers (for example `RedisHealthIndicator`), so they need neither Postgres nor Redis.
+- **Unit tests** in `backend/tests/` (no services): pure logic, and services over fakes (`tests/fake_session.py` stands in for the `Session`).
+- **E2E tests** in `backend/tests/e2e/`: the real app from `create_app()` over HTTP with `TestClient`, with DB- and Redis-touching dependencies replaced through `app.dependency_overrides` (`get_session`, `get_indicators`). They must keep running without Postgres or Redis. Don't use `with TestClient(app)` there: that runs the lifespan, which waits for the database.
+- **Database tests** in `backend/tests/db/`: each run creates a throwaway database next to the configured one, migrates it with Alembic and drops it. They cover migrations (upgrade → check → downgrade → upgrade), the search ranking, food detail and the importer, using `tests/data/foundation_sample.json`. They skip when Postgres is unreachable, so run them with `npm run db:up` before trusting a green suite after touching SQL, models or migrations.
+- pytest treats warnings as errors.
 
 ### Frontend components and styles
 
@@ -121,13 +126,12 @@ TypeScript types CSS Module classes as plain strings, so a misspelled `styles.x`
 
 The backend has no global route prefix and no CORS setup. In dev, the frontend calls `/api/*`. Vite proxies that to `VITE_API_PROXY_TARGET` (default `http://localhost:3000`) and strips `/api`, so `/api/health` reaches `GET /health`.
 
-### Lint and format
+### Frontend ↔ backend
 
-A single flat config, `eslint.config.mjs` at the root, covers both packages, with type-aware `typescript-eslint` via `projectService`. It has per-path overrides:
+In dev, the frontend calls `/api/*`. Vite proxies that to `VITE_API_PROXY_TARGET` (default `http://localhost:3000`) and strips `/api`, so `/api/health` reaches `GET /health`. The backend listens on `PORT` (default 3000) on all interfaces. Keep routes, status codes and response shapes stable: `frontend/src/api.ts` depends on them.
 
-- `backend/**`: Node globals, plus Jest globals and relaxed `no-unsafe-assignment` / `unbound-method` in specs.
-- `frontend/**`: browser globals, `react-hooks`, `react-refresh`.
+### Lint, format and types
 
-`eslint-config-prettier` comes last. Formatting is owned by Prettier (`.prettierrc.json`: single quotes, trailing commas, width 100, LF), not ESLint. Line endings are LF everywhere (`.gitattributes`, `.editorconfig`).
-
-TypeScript strictness lives in `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`) and both packages extend it. The frontend uses project references (`tsconfig.app.json` for `src/`, `tsconfig.node.json` for `vite.config.ts`).
+- Backend: ruff for lint and format (config in `backend/pyproject.toml`: line length 100, double quotes) and `mypy --strict` with the pydantic plugin over `app`, `tests` and `alembic`. Keep `# type: ignore` and `# noqa` rare and say why.
+- Frontend: one flat ESLint config, `eslint.config.mjs` at the root, with type-aware `typescript-eslint` via `projectService`, `react-hooks` and `react-refresh` for `frontend/**`. It ignores `DEPRECATED/` and `backend/.venv`. Formatting is owned by Prettier (`.prettierrc.json`: single quotes, trailing commas, width 100, LF). TypeScript strictness lives in `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`); the frontend uses project references (`tsconfig.app.json` for `src/`, `tsconfig.node.json` for `vite.config.ts`).
+- Line endings are LF everywhere (`.gitattributes`, `.editorconfig`).

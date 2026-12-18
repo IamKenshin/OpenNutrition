@@ -28,7 +28,7 @@ const NPM_COMMANDS = {
     'npm run test',
     'npm run test:e2e',
   ],
-  'migration-guard': ['npm run migration:show -w backend'],
+  'migration-guard': ['npm run db:current', 'npm run db:check'],
 };
 
 // The only characters a command may contain. This excludes every shell metacharacter that could
