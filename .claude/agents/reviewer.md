@@ -32,7 +32,7 @@ Check each item that is relevant to the diff.
 4. Models are typed `Mapped[...]` classes in `app/<feature>/models.py`, and every models module is imported in `app/db/models.py`; otherwise Alembic cannot see it.
 5. Schema changes ship with an Alembic revision in `backend/alembic/versions/`. If a model changed and no revision did, flag it as high severity (hand off to `migration-guard` for the detailed check).
 6. Health indicators never raise: a failing check is reported as `status: down` by `run_checks` in `app/health/service.py`. Flag a check that can hang without the timeout or that lets an exception escape the endpoint.
-7. No new route prefix, CORS setup or docs/OpenAPI routes unless the task asked for it. The frontend relies on Vite's `/api` proxy, which strips `/api`.
+7. No new route prefix or CORS setup unless the task asked for it. A new or changed route declares its error responses with `ErrorResponse` (`responses={...}`) so `/openapi.json` stays accurate, and `tests/e2e/test_openapi.py` is updated. The frontend relies on Vite's `/api` proxy, which strips `/api`.
 8. Redis is used only through the shared client from `get_redis` (`app/redis/client.py`), typed `Redis | None`, with `None` handled. Flag a second `Redis(...)`/`from_url` call or code that assumes Redis is configured.
 9. Cache TTLs are milliseconds (`CACHE_TTL_MS`). Flag `ex=` with a millisecond value or a TTL that looks like seconds passed as `px=`.
 10. Sync stack: route handlers that touch the session or Redis are `def`, not `async def`. Writes call `session.commit()` explicitly; nothing commits implicitly.
