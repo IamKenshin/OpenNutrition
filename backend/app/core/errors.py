@@ -15,7 +15,16 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+
+class ErrorResponse(BaseModel):
+    """The error body, for the OpenAPI schema. Handlers build it with `error_body`."""
+
+    status_code: int = Field(alias="statusCode", examples=[404])
+    message: str | list[str] = Field(examples=["Food 1 not found"])
+    error: str = Field(examples=["Not Found"])
 
 
 def error_body(status_code: int, message: str | list[str]) -> dict[str, Any]:

@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
+from app.core.openapi import install_openapi
 from app.db.session import get_engine, wait_for_database
 from app.foods.router import router as foods_router
 from app.health.router import router as health_router
@@ -35,16 +36,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     # No route prefix and no CORS: in dev the frontend reaches us through Vite's /api proxy.
-    # No OpenAPI or docs routes either: the old backend had none, and the API stays the same.
+    # FastAPI's defaults serve the schema at /openapi.json, Swagger UI at /docs, ReDoc at /redoc.
     app = FastAPI(
         title="OpenNutrition API",
+        version="0.1.0",
+        description="Food search and nutrient data from the USDA Foundation Foods dataset.",
         lifespan=lifespan,
-        openapi_url=None,
-        docs_url=None,
-        redoc_url=None,
     )
     app.state.redis = None
     install_error_handlers(app)
+    install_openapi(app)
     app.include_router(health_router)
     app.include_router(foods_router)
     return app

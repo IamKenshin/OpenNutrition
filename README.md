@@ -138,6 +138,8 @@ To start over with an empty database: `uv run poe db:down -v`, then `uv run poe 
 | `GET /foods?q=…&limit=20&offset=0` | Fuzzy search by description, whole raw foods first, with `energyKcal`    |
 | `GET /foods/{fdcId}`               | One food: nutrients and portions per 100 g, resolved `energy` and macros |
 
+The schema is at `http://localhost:3000/openapi.json`, with interactive docs at [`/docs`](http://localhost:3000/docs) (Swagger UI) and [`/redoc`](http://localhost:3000/redoc). Open them on port 3000: through the Vite proxy (`:5173/api/docs`) the page can't load the schema.
+
 Errors use one body shape: `{"statusCode": 404, "message": "Food 1 not found", "error": "Not Found"}`. Invalid query parameters are a 400 with `message` as a list.
 
 ## Scripts

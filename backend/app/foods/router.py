@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from app.core.errors import ErrorResponse
 from app.foods.schemas import FoodDetail, FoodSearchResult, SearchFoodsQuery
 from app.foods.service import FoodNotFoundError, FoodsService, get_foods_service
 
@@ -32,13 +33,23 @@ def reject_repeated_params(request: Request) -> None:
         raise HTTPException(400, messages)
 
 
-@router.get("", dependencies=[Depends(reject_repeated_params)])
+@router.get(
+    "",
+    dependencies=[Depends(reject_repeated_params)],
+    responses={400: {"model": ErrorResponse, "description": "Invalid query parameters"}},
+)
 def search_foods(query: Annotated[SearchFoodsQuery, Query()], service: Service) -> FoodSearchResult:
     """Fuzzy search by description, e.g. `GET /foods?q=greek yogurt&limit=20&offset=0`."""
     return service.search(query.q, query.limit, query.offset)
 
 
-@router.get("/{fdc_id}")
+@router.get(
+    "/{fdc_id}",
+    responses={
+        400: {"model": ErrorResponse, "description": "fdcId is not an integer"},
+        404: {"model": ErrorResponse, "description": "No food with this fdcId"},
+    },
+)
 def get_food(fdc_id: Annotated[int, Depends(parse_fdc_id)], service: Service) -> FoodDetail:
     """A food with all its nutrients (per 100 g), portions and resolved calories."""
     try:

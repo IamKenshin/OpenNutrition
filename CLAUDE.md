@@ -110,7 +110,8 @@ Nothing is cached today (the old `CacheModule` was registered but no route used 
 
 ### Request pipeline and errors
 
-- Routers: one `APIRouter` per feature (`app/<feature>/router.py`), registered in `create_app()` in `app/main.py`. No route prefix, no CORS, no OpenAPI/docs routes (the frontend reaches the API through Vite's `/api` proxy).
+- Routers: one `APIRouter` per feature (`app/<feature>/router.py`), registered in `create_app()` in `app/main.py`. No route prefix and no CORS (the frontend reaches the API through Vite's `/api` proxy).
+- OpenAPI: FastAPI's defaults, `/openapi.json`, Swagger UI at `/docs`, ReDoc at `/redoc`, on the backend's own port (through the Vite proxy the pages can't find `/openapi.json`). `app/core/openapi.py` drops FastAPI's automatic 422 responses, because invalid input is a 400 here. Declare each route's real error responses with `responses={400: {"model": ErrorResponse, ...}}` (`ErrorResponse` in `app/core/errors.py`). A route that returns a `JSONResponse` itself (like `/health`) documents its bodies the same way. `tests/e2e/test_openapi.py` pins the schema.
 - Request validation: Pydantic models with `extra="forbid"` (unknown query params are a 400, as before). For query strings use `Annotated[Model, Query()]`.
 - Error bodies keep the old NestJS shape, set up in `app/core/errors.py`: `{"statusCode", "message", "error"}`. Validation errors are **400** (not FastAPI's 422) with `message` as a list of class-validator style strings; unknown routes and wrong methods are 404 `Cannot GET /path`. Raise `HTTPException(status, "message")` from routers; services raise domain errors (e.g. `FoodNotFoundError`) that the router translates.
 - Responses: Pydantic models with camelCase aliases (`CamelModel` in `app/foods/schemas.py`); Python attributes stay snake_case.
